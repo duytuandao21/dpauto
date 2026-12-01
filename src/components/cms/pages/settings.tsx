@@ -3,16 +3,150 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { defaultNavigation, defaultSettings } from "@/lib/cms-defaults";
 import { DocumentEditor } from "../editor";
 import { ImageField, Repeater } from "../fields";
-import { Alert, Card, Field, Input, Tabs, Textarea } from "../ui";
+import { Alert, Card, Field, Input, Switch, Tabs, Textarea } from "../ui";
+import type { Payload } from "../data";
+import { ZaloChatField, ZaloTemplateCard } from "./zalo-template-card";
+import {
+  advisorForSlot,
+  DEFAULT_ROTATION_HOURS,
+  nextSlotAt,
+  rotationSlot,
+  type AdvisorPhone,
+} from "@/lib/phone-rotation";
 
-type Tab = "store" | "hours" | "social" | "menu";
+type Tab = "store" | "phones" | "zalo" | "hours" | "social" | "menu";
 type Link = { label: string; href: string };
+
+/** Advisor numbers the whole website takes turns showing (calls and Zalo). */
+function PhoneRotationCard({
+  payload,
+  set,
+  disabled,
+}: {
+  payload: Payload;
+  set: (patch: Payload) => void;
+  disabled?: boolean;
+}) {
+  const hours = payload.phoneRotationHours || DEFAULT_ROTATION_HOURS,
+    list = (payload.advisorPhones || []) as AdvisorPhone[],
+    slot = rotationSlot(Date.now(), hours),
+    now = advisorForSlot(list, slot),
+    until = new Date(nextSlotAt(slot, hours)).toLocaleString("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      day: "2-digit",
+      month: "2-digit",
+    });
+  return (
+    <Card
+      title="Số điện thoại cố vấn"
+      description="Toàn website (nút gọi, Zalo, header, footer, trang Liên hệ) lần lượt hiện số của từng cố vấn. Mọi khách thấy cùng một số trong mỗi khung giờ; khung giờ tính từ 0h theo giờ Việt Nam."
+    >
+      <div className="cms-form-grid">
+        <Field label="Chế độ" wide>
+          <Switch
+            label="Luân phiên số điện thoại cố vấn"
+            checked={!!payload.phoneRotation}
+            disabled={disabled}
+            onChange={(on) => set({ phoneRotation: on || undefined })}
+          />
+        </Field>
+        <Field
+          label="Đổi số sau mỗi (giờ)"
+          help="Ví dụ 6: đổi lúc 0h, 6h, 12h, 18h. Từ 1 đến 168 giờ."
+        >
+          <Input
+            type="number"
+            min={1}
+            max={168}
+            disabled={disabled}
+            value={payload.phoneRotationHours ?? ""}
+            placeholder={String(DEFAULT_ROTATION_HOURS)}
+            onChange={(e) =>
+              set({
+                phoneRotationHours: e.target.value
+                  ? Math.min(168, Math.max(1, Math.round(+e.target.value)))
+                  : undefined,
+              })
+            }
+          />
+        </Field>
+        <Field label="Đang hiện trên website">
+          <Input
+            readOnly
+            disabled
+            value={
+              payload.phoneRotation && now
+                ? `${now.name ? now.name + " · " : ""}${now.phone} (đến ${until})`
+                : `${payload.phone || ""} (số cửa hàng)`
+            }
+          />
+        </Field>
+        <Repeater
+          label="Danh sách cố vấn"
+          help="Thứ tự ở đây là thứ tự luân phiên. Tắt một cố vấn (nghỉ phép) thì bỏ qua số đó. Không có số nào đang bật thì website dùng số điện thoại cửa hàng."
+          items={list}
+          disabled={disabled}
+          max={20}
+          addLabel="Thêm cố vấn"
+          create={(): AdvisorPhone => ({ name: "", phone: "", active: true })}
+          title={(a: AdvisorPhone) =>
+            `${a.name || a.phone || "Cố vấn"}${a.active === false ? " · Đang tắt" : ""}`
+          }
+          onChange={(advisorPhones) => set({ advisorPhones })}
+          render={(a: AdvisorPhone, up) => (
+            <>
+              <Field label="Tên cố vấn" help="Chỉ hiện trong trang quản trị.">
+                <Input
+                  maxLength={80}
+                  value={a.name || ""}
+                  onChange={(e) => up({ name: e.target.value || undefined })}
+                />
+              </Field>
+              <Field label="Số điện thoại">
+                <Input
+                  type="tel"
+                  required
+                  maxLength={40}
+                  value={a.phone}
+                  onChange={(e) => up({ phone: e.target.value })}
+                />
+              </Field>
+              <Field
+                label="Số Zalo"
+                help="Để trống nếu Zalo dùng chính số điện thoại."
+              >
+                <Input
+                  type="tel"
+                  maxLength={40}
+                  value={a.zalo || ""}
+                  onChange={(e) => up({ zalo: e.target.value || undefined })}
+                />
+              </Field>
+              <ZaloChatField
+                value={a.zaloChatId}
+                onChange={(zaloChatId) => up({ zaloChatId })}
+              />
+              <Field label="Trạng thái">
+                <Switch
+                  label="Đang nhận khách"
+                  checked={a.active !== false}
+                  onChange={(on) => up({ active: on })}
+                />
+              </Field>
+            </>
+          )}
+        />
+      </div>
+    </Card>
+  );
+}
 
 export function SettingsPage() {
   const params = useSearchParams(),
     router = useRouter(),
     tab = (
-      ["store", "hours", "social", "menu"].includes(params.get("tab") || "")
+      ["store", "phones", "zalo", "hours", "social", "menu"].includes(params.get("tab") || "")
         ? params.get("tab")
         : "store"
     ) as Tab;
@@ -25,6 +159,8 @@ export function SettingsPage() {
       }
       items={[
         { value: "store", label: "Thông tin cửa hàng", icon: "settings" },
+        { value: "phones", label: "Số cố vấn", icon: "phone" },
+        { value: "zalo", label: "Thông báo Zalo", icon: "send" },
         { value: "hours", label: "Giờ mở cửa", icon: "clock" },
         { value: "social", label: "Mạng xã hội", icon: "globe" },
         { value: "menu", label: "Menu", icon: "menuList" },
@@ -47,7 +183,7 @@ export function SettingsPage() {
           <>
             <Card
               title="Menu đầu trang"
-              description="Hiển thị trên thanh điều hướng và menu điện thoại. Mục “Dịch vụ” luôn có danh sách dịch vụ xổ xuống."
+              description="Hiển thị trên thanh điều hướng và menu điện thoại. Mục “Dịch vụ” (/dich-vu) và “Phụ kiện” (/phu-kien) có danh sách xổ xuống."
             >
               <div className="cms-form-grid">
                 <LinksRepeater
@@ -141,7 +277,7 @@ export function SettingsPage() {
                   </Field>
                   <Field
                     label="Số điện thoại"
-                    help="Dùng cho nút “Gọi ngay” trên toàn website."
+                    help="Số chính của cửa hàng: dùng cho Google và khi tắt luân phiên số cố vấn (tab Số cố vấn)."
                   >
                     <Input
                       type="tel"
@@ -228,6 +364,12 @@ export function SettingsPage() {
                 </div>
               </Card>
             </>
+          )}
+          {tab === "phones" && (
+            <PhoneRotationCard payload={payload} set={set} disabled={disabled} />
+          )}
+          {tab === "zalo" && (
+            <ZaloTemplateCard payload={payload} set={set} disabled={disabled} />
           )}
           {tab === "hours" && (
             <Card

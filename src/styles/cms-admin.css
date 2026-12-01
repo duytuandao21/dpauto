@@ -1346,6 +1346,30 @@ a.cms-stat:hover {
   border-radius: 50%;
 }
 
+/* Zalo Bot message template (Cài đặt → Thông báo Zalo) */
+.cms-zalo-input {
+  display: block;
+  width: 100%;
+  min-height: 240px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 0 0 8px 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+.cms-zalo-preview {
+  padding: 16px 20px;
+  border: 0.8px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-subtle-2);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
 /* ---------- Rich text editor ---------- */
 .cms-rte {
   border: 0.8px solid var(--c-border);

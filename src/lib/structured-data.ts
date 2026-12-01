@@ -1,6 +1,6 @@
 // schema.org JSON-LD for Google: the business (every public page) and each service page.
 import type { SiteImage } from "./content";
-import type { SiteService, siteSettings } from "./site-content";
+import type { SiteCategoryPage, SiteService, siteSettings } from "./site-content";
 import { openingHours } from "./service-seo";
 
 type Settings = ReturnType<typeof siteSettings>;
@@ -75,6 +75,57 @@ export function serviceJsonLd(service: SiteService, s: Settings) {
     graph.push({
       "@type": "FAQPage",
       mainEntity: faq.map((f) => ({
+        "@type": "Question",
+        name: f.question,
+        acceptedAnswer: { "@type": "Answer", text: f.answer },
+      })),
+    });
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
+/** Accessory category page: the page, its breadcrumb, the listed products and the FAQ. */
+export function categoryJsonLd(
+  page: SiteCategoryPage,
+  products: { id: string; name: string }[],
+) {
+  const url = origin() + "/phu-kien/" + page.slug;
+  const graph: Record<string, unknown>[] = [
+    {
+      "@type": "CollectionPage",
+      "@id": url,
+      name: page.name,
+      description: page.seoDescription || page.intro,
+      url,
+      image: imageUrl(page.banner || page.image),
+      isPartOf: { "@id": origin() + "/#business" },
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: products.map((p, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: p.name,
+          url: origin() + "/phu-kien/" + p.id,
+        })),
+      },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        ["Trang chủ", "/"],
+        ["Phụ kiện", "/phu-kien"],
+        [page.name, "/phu-kien/" + page.slug],
+      ].map(([name, path], i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name,
+        item: origin() + path,
+      })),
+    },
+  ];
+  if (page.faq.length)
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: page.faq.map((f) => ({
         "@type": "Question",
         name: f.question,
         acceptedAnswer: { "@type": "Answer", text: f.answer },

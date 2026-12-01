@@ -41,14 +41,9 @@ import { request } from "@/lib/api/client";
 import type { PublicCatalog } from "@/lib/api/types";
 import { useCatalog } from "./catalog";
 import { servicePrice } from "@/lib/service-price";
-import {
-  defaultSeoTitle,
-  parseJsonLd,
-  seoChecks,
-  stripScriptTag,
-} from "@/lib/service-seo";
+import { defaultSeoTitle, seoChecks } from "@/lib/service-seo";
 import { useSearchParams } from "next/navigation";
-import { Serp } from "./seo";
+import { SeoFields } from "./seo";
 
 type PricingRow = {
   name: string;
@@ -423,123 +418,23 @@ function ServiceForm({
                 </Alert>
               </div>
             )}
-            <div className="cms-span-2">
-              <Serp
-                path={"/dich-vu/" + String(payload.slug || docKey || "")}
-                title={seoTitle}
-                description={seoDescription}
-              />
-            </div>
-            <Field
-              label={`Tiêu đề SEO (${seoTitle.length}/60)`}
-              help="Để trống sẽ tự dùng “Tên dịch vụ – Bảng giá {năm nay}”. Website tự thêm “| DPAuto” ở cuối."
-              wide
-            >
-              <Input
-                maxLength={180}
-                disabled={disabled}
-                placeholder={defaultSeoTitle(String(payload.title || ""))}
-                value={payload.seoTitle || ""}
-                onChange={(e) => set({ seoTitle: e.target.value || undefined })}
-              />
-            </Field>
-            <Field
-              label={`Mô tả SEO (${seoDescription.length}/160)`}
-              help="Đoạn chữ dưới tiêu đề trên Google. Để trống sẽ dùng mô tả ngắn."
-              wide
-            >
-              <Textarea
-                maxLength={500}
-                disabled={disabled}
-                placeholder={String(payload.description || "")}
-                value={payload.seoDescription || ""}
-                onChange={(e) =>
-                  set({ seoDescription: e.target.value || undefined })
-                }
-              />
-            </Field>
-            <Field
-              label="Từ khoá chính"
-              help="Cụm từ khách hay gõ trên Google, ví dụ “bảo dưỡng ô tô Thủ Đức”. Chỉ dùng để chấm bảng kiểm, không gửi lên Google."
-              wide
-            >
-              <Input
-                maxLength={120}
-                disabled={disabled}
-                value={payload.seoKeyword || ""}
-                onChange={(e) =>
-                  set({ seoKeyword: e.target.value || undefined })
-                }
-              />
-            </Field>
-            <ImageField
-              label="Ảnh khi chia sẻ (Facebook, Zalo)"
-              help="Để trống sẽ dùng ảnh banner, chưa có banner thì dùng ảnh đại diện. Hệ thống tự tạo bản 1200×630."
-              value={payload.seoImage}
+            <SeoFields
+              value={payload}
+              set={set}
               disabled={disabled}
-              onChange={(seoImage) => set({ seoImage })}
-            />
-            <Field label="Lập chỉ mục" wide>
-              <Switch
-                label="Ẩn trang này khỏi Google (noindex)"
-                checked={!!payload.noindex}
-                disabled={disabled}
-                onChange={(noindex) => set({ noindex: noindex || undefined })}
-              />
-            </Field>
-            <Field
-              label="Schema JSON-LD bổ sung (nâng cao)"
-              help={
-                <>
-                  Được thêm vào cùng dữ liệu tự sinh (cửa hàng, dịch vụ, đường dẫn trang, hỏi đáp), không thay thế. Chỉ khai báo đúng nội dung đang hiện trên trang, ví dụ VideoObject cho video trong bài. Dán cả thẻ &lt;script&gt; cũng được, hệ thống tự bỏ thẻ. Sau khi lưu, kiểm tra bằng{" "}
-                  <a
-                    className="cms-link"
-                    href="https://search.google.com/test/rich-results"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Rich Results Test
-                  </a>
-                  .
-                </>
-              }
-              error={parseJsonLd(String(payload.seoSchema || "")).error}
-              wide
-            >
-              <Textarea
-                rows={8}
-                maxLength={20000}
-                spellCheck={false}
-                disabled={disabled}
-                placeholder={'{ "@type": "VideoObject", "name": "…" }'}
-                style={{ fontFamily: "ui-monospace, monospace", fontSize: 13 }}
-                value={payload.seoSchema || ""}
-                onChange={(e) => set({ seoSchema: e.target.value || undefined })}
-                onBlur={(e) =>
-                  set({ seoSchema: stripScriptTag(e.target.value) || undefined })
-                }
-              />
-            </Field>
-            <Field
-              label="Bảng kiểm SEO"
-              help={
+              path={"/dich-vu/" + String(payload.slug || docKey || "")}
+              defaultTitle={defaultSeoTitle(String(payload.title || ""))}
+              defaultDescription={String(payload.description || "")}
+              checks={checks}
+              keywordExample="bảo dưỡng ô tô Thủ Đức"
+              imageHelp="Để trống sẽ dùng ảnh banner, chưa có banner thì dùng ảnh đại diện. Hệ thống tự tạo bản 1200×630."
+              autoSchema="cửa hàng, dịch vụ, đường dẫn trang, hỏi đáp"
+              checklistHelp={
                 payload.body
                   ? "Chỉ là gợi ý, không chặn việc lưu."
                   : "Nội dung đang là bài mặc định; sửa và lưu tab Nội dung để kiểm tra phần bài viết."
               }
-              wide
-            >
-              <ul className="cms-seo-checks">
-                {checks.map((c) => (
-                  <li key={c.text}>
-                    <Badge tone={c.ok ? "success" : "warn"}>
-                      {c.ok ? "Đạt" : "Chưa"}
-                    </Badge>{" "}
-                    {c.text}
-                  </li>
-                ))}
-              </ul>
-            </Field>
+            />
           </>
         )}
         {tab === "faq" && (

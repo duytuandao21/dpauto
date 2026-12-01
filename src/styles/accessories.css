@@ -94,8 +94,14 @@
 }
 
 .home-page .accessory-card h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font-size: 28px;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .home-page .accessory-card-foot {
@@ -463,5 +469,88 @@
   .home-page .accessory-card-media img,
   .home-page .accessory-card-cta > .icon {
     transition: none;
+  }
+}
+
+/* Accessory category page: compact banner like the service page, then the list, then the article (news typography). */
+.category-page .category-banner {
+  padding-top: 32px;
+}
+.category-page .category-banner-image {
+  position: relative;
+  aspect-ratio: 12 / 5;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--raised);
+}
+.category-page .category-banner + .accessories-catalog {
+  padding-top: 48px;
+}
+.category-page .category-article {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* Article as wide as the product list; the "Xem thêm" fade/toggle come from accessory-detail.css. */
+.category-page .category-article .article-body {
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 64px;
+}
+.category-page .category-article :is(.accessory-body-wrap, .accessory-body-toggle) {
+  max-width: none;
+}
+@media (max-width: 809.98px) {
+  .category-page .category-banner {
+    padding-top: 16px;
+  }
+  /* Same 12:5 as desktop, so text designed into the banner is never cropped. */
+  .category-page .category-banner-image {
+    border-radius: 12px;
+  }
+  .category-page .category-banner + .accessories-catalog {
+    padding-top: 32px;
+  }
+}
+
+/* Category page heading: centred title, then the intro justified between both edges (last line centred). */
+.category-page .category-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  max-width: 1000px;
+  margin: 0 auto 48px;
+  text-align: center;
+}
+.category-page .category-heading h1 {
+  font-size: 44px;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  text-wrap: balance;
+}
+.category-page .category-heading > p {
+  font-size: 16px;
+  line-height: 1.7;
+  text-align: justify;
+  text-align-last: center;
+}
+@media (min-width: 810px) and (max-width: 1199.98px) {
+  .category-page .category-heading h1 {
+    font-size: 38px;
+  }
+}
+@media (max-width: 809.98px) {
+  .category-page .category-heading {
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .category-page .category-heading h1 {
+    font-size: 30px;
+  }
+  /* Justified text leaves wide gaps on narrow screens. */
+  .category-page .category-heading > p {
+    text-align: left;
+    text-align-last: auto;
   }
 }

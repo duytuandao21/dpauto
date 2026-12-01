@@ -82,7 +82,22 @@ async function prune(c: Conn, documentId: string, keep: string[]) {
 }
 const latest = sql`JOIN LATERAL(SELECT id,payload FROM cms_revisions WHERE document_id=d.id ORDER BY revision_no DESC LIMIT 1) r ON true`;
 const titleOf = sql`COALESCE(r.payload->>'title',r.payload->>'name',d.key)`;
+/** Category URL from its name, same as catalogId in src/lib/accessories.ts. */
+const nameSlug = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 const PREVIEW_MS = 30 * 60 * 1000;
+// Advisors' Zalo Bot chat ids are for the backend only; the public feed never carries them.
+const withoutChatIds = (p: Row) =>
+  p.advisorPhones
+    ? { ...p, advisorPhones: p.advisorPhones.map(({ zaloChatId: _, ...a }: Row) => a) }
+    : p;
 export class Cms {
   constructor(
     readonly config: Config,
@@ -176,6 +191,19 @@ export class Cms {
       expectVersion(d, input.expectedVersion);
     } else {
       this.validKey(input.kind, input.key);
+      if (input.kind === "ACCESSORY") {
+        // A product key equal to a category's URL would be hidden behind the category page.
+        const cat = await one(
+          c,
+          sql`SELECT r.payload FROM cms_documents d ${latest} WHERE d.station_id=${ctx.station.id} AND d.kind='CATALOG' AND d.key='accessories' AND d.deleted_at IS NULL`,
+        );
+        const categories = ((cat?.payload as Row | undefined)?.categories || []) as {
+          name: string;
+          slug?: string;
+        }[];
+        if (categories.some((x) => (x.slug || nameSlug(x.name)) === input.key))
+          fail(409, "CMS_KEY_TAKEN", "Đường dẫn này đang là trang danh mục phụ kiện.");
+      }
       const builtIn = builtInKeys[input.kind];
       if (builtIn) {
         const reserved = builtIn.includes(input.key);
@@ -222,6 +250,27 @@ export class Cms {
         ));
       if (clash)
         fail(409, "CMS_SLUG_TAKEN", "Đường dẫn này đã được dùng cho dịch vụ khác.");
+    }
+    // Categories and products share /phu-kien/<slug> (category first), so a category may not take a product's key.
+    if (d.kind === "CATALOG" && d.key === "accessories") {
+      const slugs = (payload.categories as { name: string; slug?: string }[]).map(
+        (x) => x.slug || nameSlug(x.name),
+      );
+      const products = (
+        await rows(
+          c,
+          sql`SELECT key FROM cms_documents WHERE station_id=${ctx.station.id} AND kind='ACCESSORY' AND deleted_at IS NULL AND key = ANY(ARRAY[${sql.join(slugs.map((s) => sql`${s}`), sql`, `)}]::text[])`,
+        )
+      ).map((r) => r.key as string);
+      const taken = [
+        ...new Set([...products, ...slugs.filter((s) => builtInKeys.ACCESSORY?.includes(s))]),
+      ];
+      if (taken.length)
+        fail(
+          409,
+          "CMS_SLUG_TAKEN",
+          `Đường dẫn danh mục trùng mã sản phẩm: ${taken.join(", ")}. Hãy đặt đường dẫn khác cho danh mục.`,
+        );
     }
     const refs = [...assetIds(payload)];
     const present = refs.length
@@ -759,7 +808,9 @@ export class Cms {
           revisionId: d.published_revision_id,
           payload: d.withdrawn
             ? null
-            : d.payload.imageId
+            : d.kind === "SETTINGS"
+              ? withoutChatIds(d.payload)
+              : d.payload.imageId
               ? images.has(d.payload.imageId)
                 ? { ...d.payload, image: images.get(d.payload.imageId) }
                 : // A deleted image drops out so the website falls back to its default picture.

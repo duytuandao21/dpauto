@@ -1,7 +1,7 @@
 import { localPath } from "@/lib/public-paths";
 import type { MetadataRoute } from "next";
 import { publicArticles, publicContent, publicFeed } from "@/lib/public-cms";
-import { siteServices } from "@/lib/site-content";
+import { siteCatalog, siteCategoryPage, siteServices } from "@/lib/site-content";
 
 export const revalidate = 0;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -9,7 +9,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!origin) return [];
   const articles = await publicArticles(),
     content = await publicContent(),
-    services = siteServices(await publicFeed());
+    feed = await publicFeed(),
+    services = siteServices(feed);
+  // Category pages are listed once they have an article and are not hidden from Google.
+  const categories = siteCatalog(feed)
+    .categories.map((c) => siteCategoryPage(feed, c.slug))
+    .filter((c) => c && !c.noindex);
   // SEO settings are keyed by the old "/services/<key>" path; map them to the public URL.
   const servicePath = new Map(
     services.map((s) => ["/services/" + s.key, "/dich-vu/" + s.slug]),
@@ -44,6 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/chinh-sach-bao-mat",
     "/dieu-khoan-dich-vu",
     ...services.map((s) => `/dich-vu/${s.slug}`),
+    ...categories.map((c) => `/phu-kien/${c!.slug}`),
     ...articles.map((a) => `/tin-tuc/${a.slug}`),
   ]
     .filter((path) => !hidden.has(path || "/"))

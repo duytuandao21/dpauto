@@ -39,6 +39,8 @@ const envSchema = z.object({
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET_PUBLIC: z.string().optional(),
   R2_BUCKET_ORIGINALS: z.string().optional(),
+  ZALO_BOT_TOKEN: z.string().optional(),
+  ZALO_BOT_CHAT_ID: z.string().optional(),
 });
 export type Config = ReturnType<typeof loadConfig>;
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -96,6 +98,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
         publicBucket: e.R2_BUCKET_PUBLIC?.trim() || "",
         originalsBucket: e.R2_BUCKET_ORIGINALS?.trim() || "",
       },
+    },
+    // New-booking alerts: empty token = off; chatId is the advisors' group (advisor chats live in CMS settings).
+    zaloBot: {
+      token: e.ZALO_BOT_TOKEN?.trim() || "",
+      chatId: e.ZALO_BOT_CHAT_ID?.trim() || "",
     },
     now: () => new Date(),
   };

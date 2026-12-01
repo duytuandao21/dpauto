@@ -238,6 +238,7 @@
 .pb-field input:not([type="checkbox"]),
 .pb-field textarea,
 .pb-field select,
+.pb-zalo-text,
 .pb-demo-scenarios select {
   width: 100%;
   min-width: 0;
@@ -927,6 +928,49 @@
   width: 100%;
   text-align: left;
   margin-top: 12px;
+}
+/* Optional Zalo hand-off after booking: same card surface as the summary. */
+.pb-zalo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 20px;
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  background: var(--raised);
+}
+.pb-zalo > p {
+  max-width: 480px;
+  font-size: 14px;
+}
+.pb-zalo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.pb-zalo .pb-zalo-status {
+  color: var(--background);
+  font-weight: 600;
+}
+/* Kept in the page (not display:none) so screen readers announce the message when it appears. */
+.pb-zalo .pb-zalo-status:empty {
+  margin-top: -12px;
+}
+.pb-zalo-text {
+  min-height: 160px;
+  resize: vertical;
+  text-align: left;
+  white-space: pre-wrap;
+}
+@media (max-width: 809.98px) {
+  .pb-zalo-actions,
+  .pb-zalo-actions > * {
+    width: 100%;
+  }
 }
 .pb-sr-only {
   position: absolute;

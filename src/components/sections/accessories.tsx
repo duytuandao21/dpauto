@@ -23,9 +23,12 @@ import { HomeScrollFrame, HomeSectionHeading } from "./home-motion";
 export function AccessoryCard({
   product,
   href,
+  hideCategory = false,
 }: {
   product: CatalogItem;
   href?: string;
+  /** On a category page every card shares the category, so its label is left out. */
+  hideCategory?: boolean;
 }) {
   const alt = `${product.category} ${product.name}`,
     back = product.images?.[1];
@@ -72,7 +75,9 @@ export function AccessoryCard({
           },
         }}
       >
-        <p className="accessory-card-category">{product.category}</p>
+        {!hideCategory && (
+          <p className="accessory-card-category">{product.category}</p>
+        )}
         <h3>{product.name}</h3>
         <div className="accessory-card-foot">
           <p className="accessory-card-price">
@@ -167,7 +172,12 @@ export function AccessoriesSection() {
   );
 }
 
-export function AccessoriesCatalog() {
+/** Accessories page, or one category's landing page when `current` is given (list locked to it). */
+export function AccessoriesCatalog({
+  current,
+}: {
+  current?: { name: string; heading: string; intro: string };
+} = {}) {
   const { accessories: list, catalog } = useSite();
   const page =
     useSection("phu-kien", pageDefaults["phu-kien"]) ||
@@ -176,15 +186,17 @@ export function AccessoriesCatalog() {
   // Brands and categories come from the admin catalogue (built-in list until it is saved).
   const categories = catalog.categories.map((c) => c.name);
   const [brand, setBrand] = useState(""),
-    [category, setCategory] = useState(""),
+    locked = current?.name,
+    [category, setCategory] = useState(locked || ""),
     [query, setQuery] = useState(""),
     [sort, setSort] = useState<AccessorySort>("newest");
-  // Links from the homepage shortcuts: /phu-kien?q=… or ?danh-muc=…
+  // Links from the homepage search (?q=…) and category tiles keeping the chosen brand (?thuong-hieu=…).
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     setQuery(params.get("q") || "");
-    setCategory(params.get("danh-muc") || "");
-  }, []);
+    setBrand(params.get("thuong-hieu") || "");
+    if (!locked) setCategory(params.get("danh-muc") || "");
+  }, [locked]);
   const results = filterAccessories({ query, brand, category, sort, items });
   // 8 products at a time; a new filter or sort starts again from the first 8.
   const PAGE = 8;
@@ -204,16 +216,24 @@ export function AccessoriesCatalog() {
   const reset = () => {
     setQuery("");
     setBrand("");
-    setCategory("");
+    setCategory(current?.name || "");
   };
   return (
     <section className="section accessories-section accessories-catalog">
       <div className="container">
-        <HomeSectionHeading
-          pageTitle
-          title={page.title}
-          description={page.description}
-        />
+        {current ? (
+          // Category page: one centred title (often longer than the name) and its intro.
+          <div className="category-heading">
+            <h1>{current.heading}</h1>
+            {current.intro && <p>{current.intro}</p>}
+          </div>
+        ) : (
+          <HomeSectionHeading
+            pageTitle
+            title={page.title}
+            description={page.description}
+          />
+        )}
         <div className="accessories-panel">
           <form
             className="accessories-search"
@@ -260,7 +280,7 @@ export function AccessoriesCatalog() {
                   aria-pressed={brand === b.name}
                   onClick={() => {
                     setBrand(b.name);
-                    setCategory("");
+                    if (!current) setCategory("");
                   }}
                 >
                   {b.logo ? (
@@ -284,6 +304,8 @@ export function AccessoriesCatalog() {
               ))}
             </div>
           </div>
+          {/* A category page is already one category: only the brand filter is shown there. */}
+          {!current && (
           <div className="accessories-group">
             <div className="accessories-group-head">
               <h2 id="accessories-categories">Danh mục phụ kiện</h2>
@@ -294,21 +316,34 @@ export function AccessoriesCatalog() {
               role="group"
               aria-labelledby="accessories-categories"
             >
-              {filters.map((f) => (
-                <button
-                  key={f.label}
-                  type="button"
-                  className={`accessories-filter ${category === f.value ? "is-selected" : ""}`}
-                  aria-pressed={category === f.value}
-                  disabled={!f.count}
-                  onClick={() => setCategory(f.value)}
-                >
-                  {f.label}
-                  <span>{f.count}</span>
-                </button>
-              ))}
+              {/* Each tile opens its category page (indexable); "Tất cả" goes back to /phu-kien. */}
+              {filters.map((f) => {
+                const selected = category === f.value,
+                  slug = catalog.categories.find((c) => c.name === f.value)?.slug,
+                  className = `accessories-filter ${selected ? "is-selected" : ""}`;
+                return !f.count && !selected ? (
+                  <button key={f.label} type="button" className={className} disabled>
+                    {f.label}
+                    <span>{f.count}</span>
+                  </button>
+                ) : (
+                  <Link
+                    key={f.label}
+                    href={
+                      (slug ? "/phu-kien/" + slug : "/phu-kien") +
+                      (brand ? "?thuong-hieu=" + encodeURIComponent(brand) : "")
+                    }
+                    className={className}
+                    aria-current={selected ? "page" : undefined}
+                  >
+                    {f.label}
+                    <span>{f.count}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
+          )}
           <div className="accessories-panel-foot">
             <p aria-live="polite">
               Hiển thị <strong>{results.length}</strong> phụ kiện
@@ -334,7 +369,11 @@ export function AccessoriesCatalog() {
           <ul className="accessories-grid" aria-label="Danh sách phụ kiện">
             {results.slice(0, count).map((product) => (
               <li key={product.id}>
-                <AccessoryCard product={product} href={"/phu-kien/" + product.id} />
+                <AccessoryCard
+                  product={product}
+                  href={"/phu-kien/" + product.id}
+                  hideCategory={!!current}
+                />
               </li>
             ))}
           </ul>

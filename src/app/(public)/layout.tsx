@@ -55,6 +55,7 @@ async function siteData(): Promise<SiteData> {
     projects: siteProjects(feed),
     assets: feed.assets,
     preview: feed.preview,
+    renderedAt: Date.now(),
   };
 }
 

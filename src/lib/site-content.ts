@@ -6,6 +6,7 @@ import type { CmsAsset, PublicDocument } from "./api/cms";
 import type { SiteImage } from "./content";
 import type { IconName } from "@/components/ui/icon";
 import { catalogId } from "./accessories";
+import { telHref, zaloHref, type AdvisorPhone } from "./phone-rotation";
 import {
   defaultAccessories,
   defaultCatalog,
@@ -209,14 +210,19 @@ export function richToHtml(
 export function siteSettings(feed: Feed) {
   const doc = documentFor(feed, "SETTINGS", "site");
   const p = { ...defaultSettings, ...(doc || {}), custom: !!doc };
-  const digits = String(p.phone || "").replace(/[^\d+]/g, "");
   return {
     ...p,
-    phoneHref: `tel:${digits.startsWith("0") ? "+84" + digits.slice(1) : digits}`,
+    // On the client SiteContentProvider swaps these for the advisor on duty (phone rotation).
+    phoneHref: telHref(String(p.phone || "")),
+    zaloHref: zaloHref(String(p.phone || "")),
     logoImage: image(p.logo, feed.assets),
     faviconImage: image(p.favicon, feed.assets),
   } as typeof defaultSettings & {
     phoneHref: string;
+    zaloHref: string;
+    phoneRotation?: boolean;
+    phoneRotationHours?: number;
+    advisorPhones?: AdvisorPhone[];
     logoImage?: SiteImage;
     faviconImage?: SiteImage;
     custom: boolean;
@@ -329,15 +335,58 @@ export function siteCatalog(feed: Feed) {
       logo: image(b.logo, feed.assets),
     })),
     categories: (
-      (p.categories || []) as { id: string; name: string; image?: ImageValue }[]
+      (p.categories || []) as {
+        id: string;
+        name: string;
+        image?: ImageValue;
+        slug?: string;
+      }[]
     ).map((c) => ({
       id: c.id,
       name: c.name,
       image: image(c.image, feed.assets),
+      /** Landing page /phu-kien/<slug>. */
+      slug: c.slug || catalogId(c.name),
     })),
   };
 }
 export type SiteCatalog = ReturnType<typeof siteCatalog>;
+/** Accessory category landing page by slug; only server pages read this (bodies stay off the client). */
+export function siteCategoryPage(feed: Feed, slug: string) {
+  const p = (documentFor(feed, "CATALOG", "accessories") ||
+    defaultCatalog) as Payload;
+  const c = ((p.categories || []) as Payload[]).find(
+    (x) => (x.slug || catalogId(String(x.name || ""))) === slug,
+  );
+  if (!c) return null;
+  return {
+    id: String(c.id),
+    name: String(c.name),
+    slug,
+    image: image(c.image, feed.assets),
+    banner: image(c.banner, feed.assets),
+    /** Page H1, often longer than the name (keywords). */
+    heading: String(c.heading || c.name),
+    intro: String(c.intro || ""),
+    /** Empty until the admin writes the article; the page stays out of Google until then. */
+    html: c.body ? richToHtml(c.body, feed.assets) : "",
+    faq: ((c.faq || []) as { question: string; answer: string }[]).filter(
+      (f) => f.question && f.answer,
+    ),
+    seoTitle: c.seoTitle as string | undefined,
+    seoDescription: c.seoDescription as string | undefined,
+    seoImage: image(c.seoImage, feed.assets),
+    seoSchema: c.seoSchema as string | undefined,
+    noindex: !!c.noindex || !c.body,
+  };
+}
+/** Editor-resized images keep their width on the page (the attribute alone is overridden by CSS). */
+export const withImageWidths = (html: string) =>
+  html.replace(/<img\b[^>]*>/g, (tag) => {
+    const width = tag.match(/\bwidth="(\d+)"/)?.[1];
+    return width ? tag.replace("<img", `<img style="width:${width}px"`) : tag;
+  });
+export type SiteCategoryPage = NonNullable<ReturnType<typeof siteCategoryPage>>;
 /** Car makes and models offered in the booking form. */
 export function siteVehicles(feed: Feed) {
   const p = (documentFor(feed, "CATALOG", "vehicles") ||

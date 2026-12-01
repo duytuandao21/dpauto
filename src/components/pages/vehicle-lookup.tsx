@@ -2,8 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
-import { useSite } from "@/components/site/site-content";
-import { site as staticSite } from "@/lib/content";
+import { useContactPhone } from "@/components/site/site-content";
 import { HomeSectionHeading } from "@/components/sections/home-motion";
 import { typePlate } from "@/lib/advisor/formats";
 
@@ -38,9 +37,7 @@ const time = (iso: string) =>
 
 /** /tra-cuu: plate + phone → the car's current step. No history, prices or staff details. */
 export function VehicleLookup() {
-  const { settings } = useSite();
-  const phone = settings.custom ? settings.phone : staticSite.phone;
-  const phoneHref = settings.custom ? settings.phoneHref : staticSite.phoneHref;
+  const { phone, href: phoneHref, zalo } = useContactPhone();
   const [plate, setPlate] = useState(""),
     [mobile, setMobile] = useState(""),
     [busy, setBusy] = useState(false),
@@ -176,7 +173,7 @@ export function VehicleLookup() {
                 Gọi trạm
               </Button>
               <Button
-                href={`https://zalo.me/${phone.replace(/\D/g, "")}`}
+                href={zalo}
                 variant="secondary"
                 icon="zalo"
               >

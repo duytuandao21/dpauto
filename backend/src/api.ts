@@ -23,6 +23,7 @@ import { Operations } from "./operations";
 import { Cms } from "./cms";
 import * as cmsc from "./cms-contracts";
 import { Notifications } from "./notifications";
+import { recentChats, sendTestMessage } from "./zalo-bot";
 import { Legacy } from './legacy';
 import { historyQuery } from './legacy-contracts';
 import { assertStationWritable } from './ops-control';
@@ -142,6 +143,15 @@ const routes: Record<string, Endpoint> = {
   cmsAssetUsage: { permission: "cms.read" },
   cmsAssetDelete: { permission: "cms.write", write: true },
   cmsAssetRestore: { permission: "cms.write", write: true },
+  cmsZaloChats: { permission: "cms.write", body: true },
+  cmsZaloTest: {
+    schema: z.strictObject({
+      template: z.string().max(2000).optional(),
+      chatId: z.string().max(80).optional(),
+    }),
+    permission: "cms.write",
+    body: true,
+  },
   publicContent: { public: true },
   publicCmsAsset: { public: true },
   stockReconcile: {
@@ -986,6 +996,12 @@ export class Api {
         return this.cms.usage(c, ctx, id);
       case "cmsAssetDelete":
         return this.cms.removeAsset(c, ctx, id);
+      case "cmsZaloTest":
+        await this.auth.rate("zalo-test", ctx.actor!.userId, 5, 60);
+        return sendTestMessage(this.config, input.template, input.chatId);
+      case "cmsZaloChats":
+        await this.auth.rate("zalo-chats", ctx.actor!.userId, 10, 60);
+        return recentChats(this.config);
       case "cmsAssetRestore":
         return this.cms.removeAsset(c, ctx, id, true);
       case "publicCmsAsset":

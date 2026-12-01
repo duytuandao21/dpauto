@@ -10,6 +10,7 @@ import {
   scope,
   type Context,
 } from "./common";
+import { ZaloBotAdapter } from "./zalo-bot";
 
 export type DeliveryResult = { status: "BLOCKED" | "PROCESSED"; code?: string };
 export interface NotificationProvider {
@@ -19,17 +20,11 @@ export interface NotificationProvider {
     subjectId: string;
   }): Promise<DeliveryResult>;
 }
-// No approved OA/template/recipient consent mapping exists yet; this adapter never contacts Zalo.
-export class ZaloOaAdapter implements NotificationProvider {
-  async deliver(): Promise<DeliveryResult> {
-    return { status: "BLOCKED", code: "PROVIDER_NOT_CONFIGURED" };
-  }
-}
 export class Notifications {
   constructor(
     readonly db: Database,
     readonly config: Config,
-    readonly provider: NotificationProvider = new ZaloOaAdapter(),
+    readonly provider: NotificationProvider = new ZaloBotAdapter(db, config),
   ) {}
   visible(ctx: Context) {
     return sql`n.recipient_id=${ctx.actor!.userId} AND n.station_id=${ctx.station.id} AND (
@@ -213,7 +208,7 @@ export class Notifications {
           return true;
         });
         if (!owned) continue;
-        // Delivery is outside the business transaction. The configured adapter is disabled until OA approval.
+        // Delivery is outside the business transaction; the Zalo Bot adapter is off until ZALO_BOT_* is set.
         const result = await this.provider.deliver({
           eventKey: job.event_key,
           subjectType: job.aggregate_type,

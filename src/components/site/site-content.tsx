@@ -1,5 +1,19 @@
 "use client";
-import { createContext, useContext, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  advisorForSlot,
+  nextSlotAt,
+  rotationSlot,
+  telHref,
+  zaloHref,
+} from "@/lib/phone-rotation";
 import type { ServicePrice } from "@/lib/service-price";
 import type { CmsAsset } from "@/lib/api/cms";
 import type { SiteImage } from "@/lib/content";
@@ -40,11 +54,14 @@ export type SiteData = {
   projects: SiteProject[];
   assets: Record<string, CmsAsset>;
   preview: boolean;
+  /** Server render time (ms), so the phone rotation slot matches between server and browser. */
+  renderedAt: number;
 };
 const fallback: SiteData = {
   settings: {
     ...defaultSettings,
     phoneHref: "tel:+84772584279",
+    zaloHref: "https://zalo.me/0772584279",
     custom: false,
   },
   navigation: { ...defaultNavigation, custom: false },
@@ -56,6 +73,7 @@ const fallback: SiteData = {
   projects: [],
   assets: {},
   preview: false,
+  renderedAt: 0,
 };
 const Context = createContext<SiteData>(fallback);
 export function SiteContentProvider({
@@ -65,9 +83,49 @@ export function SiteContentProvider({
   value: SiteData;
   children: ReactNode;
 }) {
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  // Phone rotation: every visitor sees the same advisor number for the current time slot.
+  // The first render uses the server's time so the hydrated HTML matches; then it follows the clock.
+  const { phoneRotation, phoneRotationHours: hours, advisorPhones } = value.settings;
+  const [slot, setSlot] = useState(() => rotationSlot(value.renderedAt, hours));
+  useEffect(() => {
+    if (!phoneRotation) return;
+    let timer: number | undefined;
+    const tick = () => {
+      const now = rotationSlot(Date.now(), hours);
+      setSlot(now);
+      timer = window.setTimeout(tick, Math.max(1000, nextSlotAt(now, hours) - Date.now()));
+    };
+    tick();
+    return () => window.clearTimeout(timer);
+  }, [phoneRotation, hours]);
+  const advisor = phoneRotation ? advisorForSlot(advisorPhones, slot) : null;
+  const data = useMemo(
+    () =>
+      advisor
+        ? {
+            ...value,
+            settings: {
+              ...value.settings,
+              phone: advisor.phone,
+              phoneHref: telHref(advisor.phone),
+              zaloHref: zaloHref(advisor.zalo || advisor.phone),
+            },
+          }
+        : value,
+    [value, advisor],
+  );
+  return <Context.Provider value={data}>{children}</Context.Provider>;
 }
 export const useSite = () => useContext(Context);
+/** The number to call and message right now (rotating advisor, else the shop's number). */
+export function useContactPhone() {
+  const { settings } = useContext(Context);
+  return {
+    phone: settings.phone,
+    href: settings.phoneHref,
+    zalo: settings.zaloHref,
+  };
+}
 /** A page section merged over its built-in defaults; null when hidden or withdrawn. */
 export function useSection<T extends Payload>(
   key: string,

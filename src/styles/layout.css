@@ -132,6 +132,15 @@
   border-radius: 8px;
   corner-shape: superellipse(2);
 }
+/* Accessory categories: transparent PNG icons, shown whole instead of cropped like photos. */
+.services-menu.is-icons .services-menu-grid :is(.photo, .services-menu-icon) {
+  width: 54px;
+  height: 54px;
+  flex: none;
+}
+.services-menu.is-icons .services-menu-grid img {
+  object-fit: contain;
+}
 .services-menu-all {
   display: flex;
   align-items: center;

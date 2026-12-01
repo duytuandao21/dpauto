@@ -215,6 +215,32 @@ const section = z.strictObject({
     })
     .optional(),
 });
+/** Search/share overrides for a landing page; empty = its default title, short text and banner. */
+const seoFields = {
+  seoTitle: opt(180),
+  seoDescription: opt(500),
+  /** Only drives the admin checklist; never sent to search engines. */
+  seoKeyword: opt(120),
+  seoImage: image.nullable().optional(),
+  /** Extra JSON-LD added to the page's own; one object or a list, each with "@type". */
+  seoSchema: z
+    .string()
+    .max(20000)
+    .refine((v) => {
+      if (!v.trim()) return true;
+      try {
+        const value: unknown = JSON.parse(v);
+        const list = Array.isArray(value) ? value : [value];
+        return (
+          list.length > 0 &&
+          list.every((b) => b && typeof b === "object" && !Array.isArray(b) && "@type" in b)
+        );
+      } catch {
+        return false;
+      }
+    }, "INVALID_JSON_LD")
+    .optional(),
+};
 const service = z.strictObject({
   ...legacy,
   ...listing,
@@ -268,29 +294,7 @@ const service = z.strictObject({
   /** Detail-page banner; absent = the card image. */
   banner: image.nullable().optional(),
   /** Search/share overrides; empty = title "<name> – Bảng giá <year>", the short description, the banner. */
-  seoTitle: opt(180),
-  seoDescription: opt(500),
-  /** Only drives the admin checklist; never sent to search engines. */
-  seoKeyword: opt(120),
-  seoImage: image.nullable().optional(),
-  /** Extra JSON-LD added to the page's own; one object or a list, each with "@type". */
-  seoSchema: z
-    .string()
-    .max(20000)
-    .refine((v) => {
-      if (!v.trim()) return true;
-      try {
-        const value: unknown = JSON.parse(v);
-        const list = Array.isArray(value) ? value : [value];
-        return (
-          list.length > 0 &&
-          list.every((b) => b && typeof b === "object" && !Array.isArray(b) && "@type" in b)
-        );
-      } catch {
-        return false;
-      }
-    }, "INVALID_JSON_LD")
-    .optional(),
+  ...seoFields,
   shortcutIcon: opt(20),
   /** Work time in minutes; drives booking availability (synced to the operations service). */
   durationMinutes: z.number().int().min(15).max(1440).optional(),
@@ -354,6 +358,26 @@ const settings = z.strictObject({
   name: str(120).min(1),
   tagline: opt(200),
   phone: str(40).default(""),
+  /** Advisor numbers the whole website rotates through (src/lib/phone-rotation.ts); off = `phone`. */
+  phoneRotation: z.boolean().optional(),
+  phoneRotationHours: z.number().int().min(1).max(168).optional(),
+  advisorPhones: z
+    .array(
+      z.strictObject({
+        name: opt(80),
+        phone: str(40).min(1),
+        zalo: opt(40),
+        /** Zalo Bot private chat for new-booking alerts; stripped from the public feed. */
+        zaloChatId: opt(80),
+        active: z.boolean().optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
+  /** Zalo Bot new-booking message with {variables} (backend/src/zalo-bot.ts); empty = default. */
+  zaloTemplate: opt(2000),
+  /** Who gets the alert: the group (ZALO_BOT_CHAT_ID), the advisor on duty, or both (default). */
+  zaloTarget: z.enum(["GROUP", "ADVISOR", "BOTH"]).optional(),
   email: str(160).default(""),
   address: str(300).default(""),
   city: opt(200),
@@ -403,7 +427,22 @@ const catalog = z
       .default([]),
     // `image`: homepage shortcut tile for the category (transparent PNG).
     categories: z
-      .array(z.strictObject({ ...catalogEntry, image: image.nullable().optional() }))
+      .array(
+        z.strictObject({
+          ...catalogEntry,
+          image: image.nullable().optional(),
+          // Category landing page (/phu-kien/danh-muc/<slug>); empty slug = from the name.
+          slug: z.string().max(120).regex(slug).optional(),
+          banner: image.nullable().optional(),
+          /** Page H1; empty = the category name. */
+          heading: opt(200),
+          intro: opt(1000),
+          body: rich.optional(),
+          faq: z.array(qa).max(40).optional(),
+          noindex: z.boolean().optional(),
+          ...seoFields,
+        }),
+      )
       .max(60)
       .default([]),
   })
@@ -412,6 +451,13 @@ const catalog = z
       new Set(c.brands.map((b) => b.id)).size === c.brands.length &&
       new Set(c.categories.map((b) => b.id)).size === c.categories.length,
     { message: "Mã thương hiệu/danh mục bị trùng." },
+  )
+  .refine(
+    (c) => {
+      const slugs = c.categories.flatMap((x) => (x.slug ? [x.slug] : []));
+      return new Set(slugs).size === slugs.length;
+    },
+    { message: "Đường dẫn danh mục bị trùng." },
   );
 /** Car makes and their models for the booking form (CATALOG "vehicles"). */
 export const vehicleCatalog = z.strictObject({

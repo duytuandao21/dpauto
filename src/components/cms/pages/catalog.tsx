@@ -1,14 +1,29 @@
 "use client";
 import { useEffect, useState } from "react";
 import { defaultCatalog, defaultVehicles } from "@/lib/cms-defaults";
+import { catalogId } from "@/lib/accessories";
+import { defaultSeoTitle, seoChecks } from "@/lib/service-seo";
 import { DocumentEditor } from "../editor";
 import { ImageField, Repeater } from "../fields";
-import { Card, Field, Input, Textarea } from "../ui";
-import { findDocument, type ImageValue } from "../data";
+import { RichText } from "../rich-text";
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Card,
+  Field,
+  Input,
+  Tabs,
+  Textarea,
+  TextLine,
+} from "../ui";
+import { findDocument, slugify, type ImageValue, type Payload } from "../data";
+import { SeoFields } from "./seo";
 
 type Entry = { id: string; name: string };
 type Brand = Entry & { logo?: ImageValue | null };
-type Category = Entry & { image?: ImageValue | null };
+/** Category with its landing page (/phu-kien/<slug>): banner, intro, article, FAQ, SEO. */
+type Category = Entry & { image?: ImageValue | null } & Payload;
 export type Catalog = { brands: Brand[]; categories: Category[] };
 
 // Ids never change after creation, so renaming keeps every product linked.
@@ -98,12 +113,213 @@ export function CatalogEditor() {
                     value={c.image}
                     onChange={(image) => up({ image })}
                   />
+                  <Field
+                    label="Trang danh mục"
+                    help={`Banner, bài giới thiệu, câu hỏi và SEO của trang /phu-kien/${c.slug || catalogId(c.name)}. Danh mục mới cần lưu trước rồi mới soạn trang.`}
+                    wide
+                  >
+                    <div>
+                      <ButtonLink href={"/admin/thuong-hieu-danh-muc/" + c.id} size="sm">
+                        Soạn trang danh mục
+                      </ButtonLink>
+                    </div>
+                  </Field>
                 </>
               )}
             />
           </Card>
         </>
       )}
+    />
+  );
+}
+
+/** One category's landing page, saved inside the catalogue document (published with it). */
+export function CategoryPageEditor({ id }: { id: string }) {
+  const [tab, setTab] = useState<"info" | "body" | "faq" | "seo">("info");
+  return (
+    <DocumentEditor
+      kind="CATALOG"
+      docKey="accessories"
+      back={{ href: "/admin/thuong-hieu-danh-muc", label: "Thương hiệu & danh mục" }}
+      title={(p) =>
+        "Trang danh mục: " +
+        ((p.categories as Category[] | undefined)?.find((c) => c.id === id)?.name || "")
+      }
+      description="Lưu và xuất bản cùng danh sách thương hiệu & danh mục."
+      defaults={defaultCatalog}
+      previewPath={(_, p) => {
+        const c = (p.categories as Category[]).find((x) => x.id === id);
+        return "/phu-kien/" + (c?.slug || catalogId(c?.name || ""));
+      }}
+      render={({ payload, set, disabled }) => {
+        const list = (payload.categories || []) as Category[],
+          c = list.find((x) => x.id === id);
+        if (!c)
+          return (
+            <Alert tone="warn">
+              Không tìm thấy danh mục này. Danh mục mới cần được lưu ở trang Thương hiệu & danh mục trước.
+            </Alert>
+          );
+        const up = (patch: Payload) =>
+          set({ categories: list.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+        const slug = c.slug || catalogId(c.name);
+        const checks = seoChecks({
+          keyword: c.seoKeyword,
+          title: (c.seoTitle || defaultSeoTitle(c.name)) + " | DPAuto",
+          description: String(c.seoDescription || c.intro || ""),
+          slug,
+          body: c.body,
+          faqCount: (c.faq || []).length,
+          hasBanner: !!c.banner,
+        });
+        return (
+          <Card pad>
+            <Tabs
+              label="Phần nội dung trang danh mục"
+              value={tab}
+              onChange={setTab}
+              items={[
+                { value: "info", label: "Thông tin" },
+                { value: "body", label: "Bài viết" },
+                { value: "faq", label: `FAQ (${c.faq?.length || 0})` },
+                {
+                  value: "seo",
+                  label: `SEO (${checks.filter((x) => x.ok).length}/${checks.length})`,
+                },
+              ]}
+            />
+            <div className="cms-form-grid">
+              {tab === "info" && (
+                <>
+                  <Field
+                    label="Tên danh mục"
+                    help="Hiện ở menu, bộ lọc và thẻ sản phẩm. Đổi tên ở trang Thương hiệu & danh mục."
+                    wide
+                  >
+                    <Input value={c.name} disabled readOnly />
+                  </Field>
+                  <Field
+                    label="Tiêu đề trang"
+                    help="Tiêu đề lớn (H1) căn giữa đầu trang, có thể dài hơn tên và chứa từ khoá, ví dụ “Màn Hình Android Ô Tô Chính Hãng – Bảng Giá Và Ưu Đãi Lắp Tận Nơi”. Để trống sẽ dùng tên danh mục."
+                    wide
+                  >
+                    <TextLine
+                      maxLength={200}
+                      disabled={disabled}
+                      placeholder={c.name}
+                      value={c.heading || ""}
+                      onChange={(e) => up({ heading: e.target.value || undefined })}
+                    />
+                  </Field>
+                  <Field
+                    label="Đường dẫn trên website"
+                    help={
+                      c.slug
+                        ? `Trang: /phu-kien/${c.slug}. Đổi đường dẫn sẽ làm link cũ đã chia sẻ không còn mở được.`
+                        : `Đang tự tạo từ tên: /phu-kien/${slug}. Bấm “Cố định” để đổi tên sau này không làm đổi link.`
+                    }
+                    wide
+                  >
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <Input
+                        maxLength={120}
+                        disabled={disabled}
+                        value={c.slug || ""}
+                        placeholder={slug}
+                        onChange={(e) => up({ slug: slugify(e.target.value, true) || undefined })}
+                        onBlur={() => c.slug && up({ slug: c.slug.replace(/-+$/, "") || undefined })}
+                      />
+                      {!c.slug && (
+                        <Button type="button" disabled={disabled} onClick={() => up({ slug })}>
+                          Cố định
+                        </Button>
+                      )}
+                    </div>
+                  </Field>
+                  <Field
+                    label="Mô tả ngắn"
+                    help="Đoạn giới thiệu căn đều dưới tiêu đề trang, phía trên bộ lọc. Nên có từ khoá chính."
+                    wide
+                  >
+                    <Textarea
+                      maxLength={1000}
+                      disabled={disabled}
+                      value={c.intro || ""}
+                      onChange={(e) => up({ intro: e.target.value || undefined })}
+                    />
+                  </Field>
+                  <ImageField
+                    label="Ảnh banner"
+                    help="Ảnh ngang đầu trang, nên tỉ lệ 12:5 (ví dụ 1920×800). Để trống thì trang không có banner."
+                    value={c.banner}
+                    disabled={disabled}
+                    onChange={(banner) => up({ banner })}
+                  />
+                </>
+              )}
+              {tab === "body" && (
+                <RichText
+                  label="Bài giới thiệu danh mục"
+                  help="Hiện dưới danh sách sản phẩm, giống bài viết Tin tức. Chèn bảng, ảnh và video YouTube ngay trong bài. Trang chỉ được đưa lên Google khi đã có bài viết."
+                  initial={c.body}
+                  disabled={disabled}
+                  onChange={(body) => up({ body })}
+                />
+              )}
+              {tab === "faq" && (
+                <Repeater
+                  label="Câu hỏi thường gặp"
+                  items={c.faq}
+                  disabled={disabled}
+                  max={40}
+                  addLabel="Thêm câu hỏi"
+                  create={() => ({ question: "", answer: "" })}
+                  title={(s: { question: string; answer: string }) => s.question}
+                  onChange={(faq) => up({ faq })}
+                  render={(s: { question: string; answer: string }, u) => (
+                    <>
+                      <Field label="Câu hỏi" wide>
+                        <TextLine
+                          maxLength={300}
+                          value={s.question}
+                          onChange={(e) => u({ question: e.target.value })}
+                        />
+                      </Field>
+                      <Field label="Trả lời" wide>
+                        <Textarea
+                          maxLength={3000}
+                          value={s.answer}
+                          onChange={(e) => u({ answer: e.target.value })}
+                        />
+                      </Field>
+                    </>
+                  )}
+                />
+              )}
+              {tab === "seo" && (
+                <SeoFields
+                  value={c}
+                  set={up}
+                  disabled={disabled}
+                  path={"/phu-kien/" + slug}
+                  defaultTitle={defaultSeoTitle(c.name)}
+                  defaultDescription={String(c.intro || "")}
+                  checks={checks}
+                  keywordExample="camera hành trình ô tô"
+                  imageHelp="Để trống sẽ dùng ảnh banner. Hệ thống tự tạo bản 1200×630."
+                  autoSchema="cửa hàng, trang danh mục, danh sách sản phẩm, đường dẫn trang, hỏi đáp"
+                  checklistHelp={
+                    c.body
+                      ? "Chỉ là gợi ý, không chặn việc lưu."
+                      : "Chưa có bài viết: trang đang ẩn khỏi Google cho đến khi có bài."
+                  }
+                />
+              )}
+            </div>
+          </Card>
+        );
+      }}
     />
   );
 }

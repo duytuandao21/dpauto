@@ -1,28 +1,22 @@
 import Link from "next/link";
-import { site } from "@/lib/content";
-import type { SiteService } from "@/lib/site-content";
+import { withImageWidths, type SiteService } from "@/lib/site-content";
 import { Photo } from "@/components/ui/photo";
-import { Button } from "@/components/ui/button";
 import { BookingLauncher } from "@/components/public-booking/booking-dialog";
 import { BookingPreset } from "@/components/public-booking/booking-preset";
 import { FAQ } from "@/components/sections/faq";
 import { WorkFinalCTA } from "@/components/sections/our-work-motion";
 import { ServiceHero } from "./service-detail-motion";
+import { CallButton } from "@/components/site/call-button";
 
 /** Service page: compact banner, the article body (text, tables, photos, videos) and FAQ, with a slim sidebar. */
 export function ServiceDetail({
   service,
   others,
-  phone = { text: site.phone, href: site.phoneHref },
 }: {
   service: SiteService;
   others: SiteService[];
-  phone?: { text: string; href: string };
 }) {
-  const bodyHtml = service.overviewHtml.replace(/<img\b[^>]*>/g, (tag) => {
-    const width = tag.match(/\bwidth="(\d+)"/)?.[1];
-    return width ? tag.replace("<img", `<img style="width:${width}px"`) : tag;
-  });
+  const bodyHtml = withImageWidths(service.overviewHtml);
 
   return (
     <div className="detail-page service-detail-page">
@@ -54,9 +48,7 @@ export function ServiceDetail({
             </div>
             <div className="service-contact-actions">
               <BookingLauncher label="Đặt lịch ngay" />
-              <Button href={phone.href} variant="secondary" icon="phone">
-                Gọi {phone.text}
-              </Button>
+              <CallButton />
             </div>
           </div>
           <div className="other-services">

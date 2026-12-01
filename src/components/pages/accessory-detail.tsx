@@ -10,19 +10,23 @@ import { BookingLauncher } from "@/components/public-booking/booking-dialog";
 import { BookingPreset } from "@/components/public-booking/booking-preset";
 import { accessoryPrice } from "@/lib/accessories";
 import type { SiteAccessory } from "@/lib/site-content";
+import { useContactPhone } from "@/components/site/site-content";
+import { ReadMore } from "@/components/ui/read-more";
 
-const BODY_LIMIT = 520;
 const money = (v: number) => `${v.toLocaleString("vi-VN")}đ`;
 
 export function AccessoryDetail({
   product,
   related,
-  phone,
+  categoryHref,
 }: {
   product: SiteAccessory;
   related: SiteAccessory[];
-  phone: { text: string; href: string };
+  /** The product's category page, shown in the breadcrumb. */
+  categoryHref?: string;
 }) {
+  // Rotating advisor number (or the shop's) for the call and Zalo buttons.
+  const phone = useContactPhone();
   const pics = product.images.length
     ? product.images
     : [{ src: product.image, alt: product.name }];
@@ -68,24 +72,6 @@ export function AccessoryDetail({
       behavior: smooth(),
     });
   }, [active]);
-  // Long introductions start collapsed; the toggle only appears when the text overflows.
-  const body = useRef<HTMLDivElement>(null);
-  const [long, setLong] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    const el = body.current;
-    if (!el) return;
-    const check = () => setLong(el.scrollHeight > BODY_LIMIT + 80);
-    const ro = new ResizeObserver(check);
-    ro.observe(el.firstElementChild || el);
-    check();
-    return () => ro.disconnect();
-  }, [product.bodyHtml]);
-  const toggleBody = () => {
-    if (expanded)
-      document.getElementById("gioi-thieu")?.scrollIntoView({ block: "start" });
-    setExpanded(!expanded);
-  };
   const onSale =
     product.salePrice != null &&
     product.price != null &&
@@ -111,6 +97,12 @@ export function AccessoryDetail({
             <Icon name="chevron" />
             <Link href="/phu-kien">Phụ kiện</Link>
             <Icon name="chevron" />
+            {categoryHref && (
+              <>
+                <Link href={categoryHref}>{product.category}</Link>
+                <Icon name="chevron" />
+              </>
+            )}
             <span aria-current="page">{product.name}</span>
           </nav>
           <div className="accessory-top">
@@ -227,9 +219,9 @@ export function AccessoryDetail({
                 <Button href={phone.href} variant="secondary" icon="phone">
                   Gọi
                 </Button>
-                {/* Zalo chat on the shop's phone number. */}
+                {/* Zalo chat on the number currently shown. */}
                 <Button
-                  href={`https://zalo.me/${phone.text.replace(/\D/g, "")}`}
+                  href={phone.zalo}
                   variant="secondary"
                   icon="zalo"
                 >
@@ -259,32 +251,12 @@ export function AccessoryDetail({
         <section className="section accessory-block" id="gioi-thieu">
           <div className="container">
             <h2>Giới thiệu</h2>
-            {/* HTML is generated from validated rich text with every value escaped. */}
-            <div
-              ref={body}
-              className="accessory-body-wrap"
-              data-collapsed={long && !expanded}
-            >
-              <div
-                className="rich-content accessory-body"
-                dangerouslySetInnerHTML={{ __html: product.bodyHtml }}
-              />
-            </div>
-            {long && (
-              <div
-                className="accessory-body-toggle"
-                data-collapsed={!expanded}
-              >
-                <button
-                  type="button"
-                  aria-expanded={expanded}
-                  onClick={toggleBody}
-                >
-                  {expanded ? "Thu gọn" : "Xem thêm"}
-                  <Icon name="chevron" />
-                </button>
-              </div>
-            )}
+            {/* Long introductions start collapsed with a "Xem thêm" toggle. */}
+            <ReadMore
+              html={product.bodyHtml}
+              className="rich-content accessory-body"
+              anchorId="gioi-thieu"
+            />
           </div>
         </section>
       )}

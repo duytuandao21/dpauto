@@ -20,8 +20,13 @@ import {
   Switch,
   Textarea,
 } from "../ui";
-import { statusLabel, statusOf, useDocuments } from "../data";
-import { defaultSeoTitle } from "@/lib/service-seo";
+import { statusLabel, statusOf, useDocuments, type Payload } from "../data";
+import {
+  defaultSeoTitle,
+  parseJsonLd,
+  stripScriptTag,
+  type SeoCheck,
+} from "@/lib/service-seo";
 
 const fixed: [string, string][] = [
   ["/", "Trang chủ"],
@@ -312,6 +317,141 @@ export function SeoPage() {
           </div>
         )}
       </Card>
+    </>
+  );
+}
+
+/** SEO tab of a landing page (service, accessory category): preview, overrides, JSON-LD and checklist. */
+export function SeoFields({
+  value,
+  set,
+  disabled,
+  path,
+  defaultTitle,
+  defaultDescription,
+  checks,
+  keywordExample,
+  imageHelp,
+  autoSchema,
+  checklistHelp,
+}: {
+  value: Payload;
+  set: (patch: Payload) => void;
+  disabled?: boolean;
+  path: string;
+  /** Used when "Tiêu đề SEO" is empty; the site adds "| DPAuto". */
+  defaultTitle: string;
+  defaultDescription: string;
+  checks: SeoCheck[];
+  keywordExample: string;
+  imageHelp: string;
+  /** What the page already generates, named in the JSON-LD help. */
+  autoSchema: string;
+  checklistHelp: string;
+}) {
+  const title = (value.seoTitle || defaultTitle) + " | DPAuto",
+    description = String(value.seoDescription || defaultDescription || "");
+  return (
+    <>
+      <div className="cms-span-2">
+        <Serp path={path} title={title} description={description} />
+      </div>
+      <Field
+        label={`Tiêu đề SEO (${title.length}/60)`}
+        help={`Để trống sẽ tự dùng “${defaultTitle}”. Website tự thêm “| DPAuto” ở cuối.`}
+        wide
+      >
+        <Input
+          maxLength={180}
+          disabled={disabled}
+          placeholder={defaultTitle}
+          value={value.seoTitle || ""}
+          onChange={(e) => set({ seoTitle: e.target.value || undefined })}
+        />
+      </Field>
+      <Field
+        label={`Mô tả SEO (${description.length}/160)`}
+        help="Đoạn chữ dưới tiêu đề trên Google. Để trống sẽ dùng mô tả ngắn."
+        wide
+      >
+        <Textarea
+          maxLength={500}
+          disabled={disabled}
+          placeholder={defaultDescription}
+          value={value.seoDescription || ""}
+          onChange={(e) => set({ seoDescription: e.target.value || undefined })}
+        />
+      </Field>
+      <Field
+        label="Từ khoá chính"
+        help={`Cụm từ khách hay gõ trên Google, ví dụ “${keywordExample}”. Chỉ dùng để chấm bảng kiểm, không gửi lên Google.`}
+        wide
+      >
+        <Input
+          maxLength={120}
+          disabled={disabled}
+          value={value.seoKeyword || ""}
+          onChange={(e) => set({ seoKeyword: e.target.value || undefined })}
+        />
+      </Field>
+      <ImageField
+        label="Ảnh khi chia sẻ (Facebook, Zalo)"
+        help={imageHelp}
+        value={value.seoImage}
+        disabled={disabled}
+        onChange={(seoImage) => set({ seoImage })}
+      />
+      <Field label="Lập chỉ mục" wide>
+        <Switch
+          label="Ẩn trang này khỏi Google (noindex)"
+          checked={!!value.noindex}
+          disabled={disabled}
+          onChange={(noindex) => set({ noindex: noindex || undefined })}
+        />
+      </Field>
+      <Field
+        label="Schema JSON-LD bổ sung (nâng cao)"
+        help={
+          <>
+            Được thêm vào cùng dữ liệu tự sinh ({autoSchema}), không thay thế. Chỉ khai báo đúng nội dung đang hiện trên trang, ví dụ VideoObject cho video trong bài. Dán cả thẻ &lt;script&gt; cũng được, hệ thống tự bỏ thẻ. Sau khi lưu, kiểm tra bằng{" "}
+            <a
+              className="cms-link"
+              href="https://search.google.com/test/rich-results"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Rich Results Test
+            </a>
+            .
+          </>
+        }
+        error={parseJsonLd(String(value.seoSchema || "")).error}
+        wide
+      >
+        <Textarea
+          rows={8}
+          maxLength={20000}
+          spellCheck={false}
+          disabled={disabled}
+          placeholder={'{ "@type": "VideoObject", "name": "…" }'}
+          style={{ fontFamily: "ui-monospace, monospace", fontSize: 13 }}
+          value={value.seoSchema || ""}
+          onChange={(e) => set({ seoSchema: e.target.value || undefined })}
+          onBlur={(e) =>
+            set({ seoSchema: stripScriptTag(e.target.value) || undefined })
+          }
+        />
+      </Field>
+      <Field label="Bảng kiểm SEO" help={checklistHelp} wide>
+        <ul className="cms-seo-checks">
+          {checks.map((c) => (
+            <li key={c.text}>
+              <Badge tone={c.ok ? "success" : "warn"}>{c.ok ? "Đạt" : "Chưa"}</Badge>{" "}
+              {c.text}
+            </li>
+          ))}
+        </ul>
+      </Field>
     </>
   );
 }

@@ -72,11 +72,6 @@ export default async function ServicePage({
     <ServiceDetail
       service={service}
       others={services.filter((s) => s.key !== service.key)}
-      phone={
-        settings.custom
-          ? { text: settings.phone, href: settings.phoneHref }
-          : undefined
-      }
     />
     </>
   );

@@ -17,6 +17,7 @@ import {
   validateCustomer,
   type CustomerFields,
   vehicleName,
+  displayDate,
   type CustomerErrors,
   bookingServices,
   type BookingService,
@@ -30,7 +31,8 @@ import {
   StepIntro,
 } from "./booking-steps";
 import { BookingSchedule } from "./booking-schedule";
-import { useSite } from "@/components/site/site-content";
+import { useContactPhone, useSite } from "@/components/site/site-content";
+import { bookingMessage } from "@/lib/booking-message";
 import { bookingPreset } from "./booking-preset";
 import "./booking-dialog.css";
 
@@ -91,6 +93,9 @@ function BookingDialog({
   const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  // After booking: code from the API and whether the Zalo message reached the clipboard.
+  const [bookingCode, setBookingCode] = useState("");
+  const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
   const [closing, setClosing] = useState(false);
   const [catalog, setCatalog] = useState<PublicCatalog | null>(null);
   const [catalogError, setCatalogError] = useState("");
@@ -99,6 +104,7 @@ function BookingDialog({
   // Customers pick the services shown on the website; each has a mirrored operations
   // service (synced when the admin publishes it) that bookings are filed under.
   const site = useSite();
+  const { zalo } = useContactPhone();
   const services: BookingService[] = apiEnabled
     ? catalog
       ? site.services.map((s) => {
@@ -251,6 +257,8 @@ function BookingDialog({
     setDate(addDays(stationToday(), 1));
     setSuccess(false);
     setAcknowledged(false);
+    setBookingCode("");
+    setCopied(null);
   }
   function requestClose() {
     if (closing || submitting) return;
@@ -336,7 +344,7 @@ function BookingDialog({
           const channelToken = new URLSearchParams(window.location.search).get(
             "channelToken",
           );
-          await command<{ bookingCode: string }>("public/bookings", {
+          const created = await command<{ bookingCode: string }>("public/bookings", {
             customer: { name: customer.name.trim(), phone: customer.phone },
             vehicle:
               vehicleName(customer) || customer.plate.trim()
@@ -362,6 +370,7 @@ function BookingDialog({
             ...(note.trim() ? { note: note.trim() } : {}),
             ...(channelToken ? { channelToken } : {}),
           });
+          setBookingCode(created.data?.bookingCode || "");
           setSuccess(true);
           requestAnimationFrame(focusStep);
         } catch (e) {
@@ -405,6 +414,36 @@ function BookingDialog({
         : time === "afternoon"
           ? "Buổi chiều"
           : "";
+  // Zalo links cannot prefill text, so the booking is copied for the customer to paste.
+  const message = success
+    ? bookingMessage({
+        code: bookingCode,
+        name: customer.name,
+        phone: customer.phone,
+        vehicle: [vehicleName(customer), customer.plate.trim()]
+          .filter(Boolean)
+          .join(" · "),
+        services: services
+          .filter((s) => serviceIds.includes(s.id))
+          .map((s) => s.name),
+        date: date ? displayDate(date, true) : "",
+        period: periodText,
+        note,
+      })
+    : "";
+  const copyMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied("ok");
+    } catch {
+      // Blocked clipboard (in-app browsers, no https): show the text to copy by hand.
+      setCopied("fail");
+    }
+  };
+  const sendZalo = () => {
+    void copyMessage();
+    window.open(zalo, "_blank", "noopener");
+  };
   if (!mounted) return null;
   return createPortal(
     <dialog
@@ -535,6 +574,38 @@ function BookingDialog({
                     Cố vấn dịch vụ sẽ liên hệ với bạn để xác nhận giờ hẹn cụ
                     thể.
                   </p>
+                  {/* Optional: hand the booking to the advisor on duty over Zalo. */}
+                  <div className="pb-zalo">
+                    <p>
+                      Gửi thông tin đặt lịch cho cố vấn qua Zalo để được xác
+                      nhận nhanh hơn.
+                    </p>
+                    <div className="pb-zalo-actions">
+                      <Button icon="zalo" onClick={sendZalo}>
+                        Gửi qua Zalo cho cố vấn
+                      </Button>
+                      <Button variant="secondary" onClick={copyMessage}>
+                        Sao chép nội dung
+                      </Button>
+                    </div>
+                    <p className="pb-zalo-status" role="status">
+                      {copied === "ok"
+                        ? "Đã sao chép. Trong Zalo, nhấn giữ ô chat → Dán → Gửi."
+                        : copied === "fail"
+                          ? "Chưa sao chép tự động được. Nhấn giữ nội dung dưới đây để sao chép:"
+                          : ""}
+                    </p>
+                    {copied === "fail" && (
+                      <textarea
+                        className="pb-zalo-text"
+                        readOnly
+                        rows={7}
+                        value={message}
+                        aria-label="Nội dung đặt lịch"
+                        onFocus={(e) => e.currentTarget.select()}
+                      />
+                    )}
+                  </div>
                   <BookingSummary
                     services={services}
                     customer={customer}

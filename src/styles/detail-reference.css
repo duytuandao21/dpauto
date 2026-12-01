@@ -51,53 +51,53 @@
   max-width: 1100px;
   margin: 0 auto;
 }
-:is(.article-detail-page, .service-detail-page) .article-body {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body {
   display: flex;
   flex-direction: column;
   gap: 56px;
   max-width: 700px;
   padding: 0 32px 60px;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content {
   width: 100%;
   color: #ffffffcc;
   --text-muted: #ffffffcc;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content :is(p, li) {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content :is(p, li) {
   font-size: 17px;
   line-height: 1.7;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content > * {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content > * {
   margin: 0;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content > * + * {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content > * + * {
   margin-top: 20px;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content > :first-child {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content > :first-child {
   margin-top: 0;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content h2 {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h2 {
   margin-top: 48px;
   font-size: 32px;
   line-height: 1.25;
   letter-spacing: -0.4px;
   color: white;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content h3 {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h3 {
   margin-top: 32px;
   font-size: 22px;
   line-height: 1.2;
   color: white;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content li {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content li {
   margin: 0;
   padding: 0;
   line-height: 1.55;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content li p {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content li p {
   margin: 0;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content ul {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content ul {
   margin-top: 28px;
   padding-left: 20px;
 }
@@ -455,7 +455,7 @@
   .article-detail-page .article-cover-image {
     height: 440px;
   }
-  :is(.article-detail-page, .service-detail-page) .article-body .rich-content h2 {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h2 {
     font-size: 30px;
   }
   .article-detail-page > .news-section {
@@ -573,24 +573,24 @@
   .article-detail-page .article-cover-image {
     height: 250px;
   }
-  :is(.article-detail-page, .service-detail-page) .article-body {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body {
     padding: 0 20px 60px;
     gap: 44px;
   }
-  :is(.article-detail-page, .service-detail-page) .article-body .rich-content > * + * {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content > * + * {
     margin-top: 20px;
   }
-  :is(.article-detail-page, .service-detail-page) .article-body .rich-content ul {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content ul {
     margin-top: 24px;
   }
-  :is(.article-detail-page, .service-detail-page) .article-body .rich-content h2 {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h2 {
     margin-top: 40px;
     font-size: 26px;
   }
-  :is(.article-detail-page, .service-detail-page) .article-body .rich-content h3 {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h3 {
     font-size: 20px;
   }
-  :is(.article-detail-page, .service-detail-page) .article-body .rich-content :is(p, li) {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content :is(p, li) {
     font-size: 16px;
   }
   .article-detail-page > .news-section {
@@ -962,56 +962,56 @@
   padding: 0;
 }
 /* Tables, photos and YouTube videos inserted in the editor (news articles and services). */
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content :is(img, picture) {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content :is(img, picture) {
   display: block;
   max-width: 100%;
   height: auto;
   border-radius: 12px;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content .rich-video {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content .rich-video {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: 12px;
   background: #111;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content .rich-video iframe {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content .rich-video iframe {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content {
   /* Table lines: darker than --border-light so cells stay readable. */
   --rich-table-border: color-mix(in srgb, var(--muted-light) 40%, #fff);
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content .rich-table {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content .rich-table {
   overflow-x: auto;
   border: 1px solid var(--rich-table-border);
   border-radius: 12px;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content table {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content table {
   width: 100%;
   border-collapse: collapse;
   font-size: 15px;
   line-height: 1.5;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content :is(th, td) {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content :is(th, td) {
   padding: 12px 16px;
   border-top: 1px solid var(--rich-table-border);
   text-align: left;
   vertical-align: top;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content tr:first-child > * {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content tr:first-child > * {
   border-top: 0;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content :is(th, td) + :is(th, td) {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content :is(th, td) + :is(th, td) {
   border-left: 1px solid var(--rich-table-border);
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content th {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content th {
   background: var(--raised);
   font-weight: 600;
 }
-:is(.article-detail-page, .service-detail-page) .article-body .rich-content :is(th, td) p {
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content :is(th, td) p {
   margin: 0;
   font-size: inherit;
 }
@@ -1068,8 +1068,8 @@
   .service-detail-page .service-banner {
     padding: 16px 20px 0;
   }
+  /* Same 12:5 as desktop, so text designed into the banner is never cropped. */
   .service-detail-page .service-banner-image {
-    aspect-ratio: 16 / 9;
     border-radius: 12px;
   }
   .service-detail-page .service-body {
@@ -1086,10 +1086,10 @@
     width: 100%;
     padding: 0 20px;
   }
-  :is(.article-detail-page, .service-detail-page) .article-body .rich-content table {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content table {
     font-size: 14px;
   }
-  :is(.article-detail-page, .service-detail-page) .article-body .rich-content :is(th, td) {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content :is(th, td) {
     padding: 10px 12px;
   }
 }

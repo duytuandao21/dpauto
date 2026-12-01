@@ -1,6 +1,6 @@
 "use client";
 import { Icon } from "@/components/ui/icon";
-import { useSite } from "@/components/site/site-content";
+import { useContactPhone, useSite } from "@/components/site/site-content";
 import { BookingLauncher } from "@/components/public-booking/booking-dialog";
 import { site as staticSite } from "@/lib/content";
 
@@ -10,9 +10,8 @@ import { site as staticSite } from "@/lib/content";
  */
 export function ContactDock() {
   const { settings } = useSite();
-  const phone = settings.custom ? settings.phone : staticSite.phone;
-  const phoneHref = settings.custom ? settings.phoneHref : staticSite.phoneHref;
-  const zalo = `https://zalo.me/${phone.replace(/\D/g, "")}`;
+  // Rotating advisor number (or the shop's) for both calls and Zalo.
+  const { phone, href: phoneHref, zalo } = useContactPhone();
   const directions = settings.directions || staticSite.directions;
   return (
     <>

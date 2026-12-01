@@ -67,7 +67,7 @@ function CustomerDetail({ customer }: { customer: Customer }) {
         </a>
         <a
           className="adm-btn"
-          href={`https://zalo.me/${customer.phone}`}
+          href={`https://zalo.me/${formatPhone(customer.phone)}`}
           target="_blank"
           rel="noopener noreferrer"
         >

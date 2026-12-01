@@ -34,7 +34,7 @@ export function HomeShortcuts() {
     query.trim().length >= 2
       ? filterAccessories({ query, items }).slice(0, 5)
       : [];
-  // Every category the admin added, in CMS order (an empty one opens /phu-kien's empty state).
+  // Every category the admin added, in CMS order (each opens its category page).
   const categories = catalog.categories;
   // Both rows share one column count, so accessory tiles line up under the services.
   const columns = {
@@ -143,7 +143,7 @@ export function HomeShortcuts() {
                 {categories.map((c) => (
                   <ShortcutTile
                     key={c.id}
-                    href={"/phu-kien?danh-muc=" + encodeURIComponent(c.name)}
+                    href={"/phu-kien/" + c.slug}
                     title={c.name}
                     image={c.image}
                     fallback={defaultAccessoryIcon}

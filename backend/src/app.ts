@@ -130,6 +130,20 @@ class ApiController {
   ) {
     return this.api.run("cmsActivity", req, reply);
   }
+  @Post("admin/cms/zalo-chats")
+  cmsZaloChats(
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    return this.api.run("cmsZaloChats", req, reply);
+  }
+  @Post("admin/cms/zalo-test")
+  cmsZaloTest(
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    return this.api.run("cmsZaloTest", req, reply);
+  }
   @Post("admin/cms/preview")
   cmsPreview(
     @Req() req: FastifyRequest,

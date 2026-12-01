@@ -1376,6 +1376,7 @@ body:has(.home-page) {
    they cannot turn white, so the tile gets a red outline and lifts instead. */
 .home-page .home-shortcuts-icon.is-image {
   overflow: hidden;
+  background: transparent;
   transition:
     transform 180ms,
     box-shadow 180ms;
