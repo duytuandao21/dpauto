@@ -3,12 +3,14 @@
 import { articles, projects, services, site } from "./content";
 import { homeNavigation } from "./home-vi";
 
-/** Header after "Phụ kiện": the home menu, with "Tra cứu" (vehicle status lookup) in place of "Thành quả". */
+/** Header after "Phụ kiện": the home menu, with "Khuyến mãi" in place of "Bảng giá" and "Tra cứu" (vehicle status lookup) in place of "Thành quả". */
 export const headerDefaults = () =>
   homeNavigation.slice(1, 5).map(({ label, href }) =>
     href === "/thanh-qua"
       ? { label: "Tra cứu", href: "/tra-cuu" }
-      : { label, href },
+      : href === "/#pricing"
+        ? { label: "Khuyến mãi", href: "/khuyen-mai" }
+        : { label, href },
   );
 import { accessories, accessoryBrands, catalogId } from "./accessories";
 

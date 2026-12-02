@@ -12,7 +12,8 @@ export type Kind =
   | "ACCESSORY"
   | "PROJECT"
   | "SEO"
-  | "CATALOG";
+  | "CATALOG"
+  | "PROMOTION";
 // Payloads are validated per kind by the backend; the admin edits them as plain JSON objects.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Payload = Record<string, any>;
@@ -234,6 +235,7 @@ export const kindPath: Record<Kind, string> = {
   PROJECT: "/admin/thanh-qua",
   SEO: "/admin/seo",
   CATALOG: "/admin/thuong-hieu-danh-muc",
+  PROMOTION: "/admin/khuyen-mai",
 };
 export const kindLabel: Record<Kind, string> = {
   SETTINGS: "Cài đặt",
@@ -245,6 +247,7 @@ export const kindLabel: Record<Kind, string> = {
   PROJECT: "Thành quả",
   SEO: "SEO",
   CATALOG: "Thương hiệu & danh mục",
+  PROMOTION: "Khuyến mãi",
 };
 /** Admin URL that edits a document. */
 export function editPath(kind: Kind, key: string) {

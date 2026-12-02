@@ -69,7 +69,7 @@ export function assetIds(value: unknown, found = new Set<string>()) {
     }
   return found;
 }
-const listKinds = ["SERVICE", "NEWS", "ACCESSORY", "PROJECT"];
+const listKinds = ["SERVICE", "NEWS", "ACCESSORY", "PROJECT", "PROMOTION"];
 /** No version history is kept: drops every revision of a document except `keep`. */
 async function prune(c: Conn, documentId: string, keep: string[]) {
   const others = sql`SELECT id FROM cms_revisions WHERE document_id=${documentId} AND NOT (id = ANY(${ids(keep)}))`;
@@ -93,8 +93,8 @@ const nameSlug = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 const PREVIEW_MS = 30 * 60 * 1000;
-// Advisors' Zalo Bot chat ids are for the backend only; the public feed never carries them.
-const withoutChatIds = (p: Row) =>
+// Zalo Bot chat ids (group and advisors) are for the backend only; the public feed never carries them.
+const withoutChatIds = ({ zaloGroupChatId: _, ...p }: Row) =>
   p.advisorPhones
     ? { ...p, advisorPhones: p.advisorPhones.map(({ zaloChatId: _, ...a }: Row) => a) }
     : p;
@@ -129,7 +129,7 @@ export class Cms {
       c,
       this.config,
       ctx,
-      sql`SELECT d.*,${titleOf} AS title,r.id AS latest_revision_id,(r.payload->>'hidden')='true' AS hidden,jsonb_strip_nulls(jsonb_build_object('image',COALESCE(r.payload->'image'->>'src',r.payload->'images'->0->>'src',r.payload->'after'->>'src',r.payload->'logo'->>'src'),'imageId',r.payload->>'imageId','order',r.payload->'order','category',r.payload->>'category','brand',r.payload->>'brand','price',r.payload->'price','date',r.payload->>'date','publishAt',r.payload->>'publishAt','vehicle',r.payload->>'vehicle','featured',r.payload->'featured','description',left(r.payload->>'description',200),'slug',r.payload->>'slug','shortcutImage',r.payload->'shortcutImage'->>'src','shortcutIcon',r.payload->>'shortcutIcon','seoTitle',r.payload->>'seoTitle','seoDescription',left(r.payload->>'seoDescription',200))) AS summary,d.updated_at AS cursor_key FROM cms_documents d LEFT ${latest} WHERE d.station_id=${ctx.station.id} ${q.kind ? sql`AND d.kind=${q.kind}` : sql``} ${q.key ? sql`AND d.key=${q.key}` : sql``} ${search ? sql`AND (d.key ILIKE ${search} OR ${titleOf} ILIKE ${search})` : sql``}`,
+      sql`SELECT d.*,${titleOf} AS title,r.id AS latest_revision_id,(r.payload->>'hidden')='true' AS hidden,jsonb_strip_nulls(jsonb_build_object('image',COALESCE(r.payload->'image'->>'src',r.payload->'images'->0->>'src',r.payload->'after'->>'src',r.payload->'logo'->>'src'),'imageId',r.payload->>'imageId','order',r.payload->'order','category',r.payload->>'category','brand',r.payload->>'brand','price',r.payload->'price','date',r.payload->>'date','publishAt',r.payload->>'publishAt','vehicle',r.payload->>'vehicle','featured',r.payload->'featured','description',left(r.payload->>'description',200),'slug',r.payload->>'slug','shortcutImage',r.payload->'shortcutImage'->>'src','shortcutIcon',r.payload->>'shortcutIcon','seoTitle',r.payload->>'seoTitle','badge',r.payload->>'badge','startDate',r.payload->>'startDate','endDate',r.payload->>'endDate','pinned',r.payload->'pinned','seoDescription',left(r.payload->>'seoDescription',200))) AS summary,d.updated_at AS cursor_key FROM cms_documents d LEFT ${latest} WHERE d.station_id=${ctx.station.id} ${q.kind ? sql`AND d.kind=${q.kind}` : sql``} ${q.key ? sql`AND d.key=${q.key}` : sql``} ${search ? sql`AND (d.key ILIKE ${search} OR ${titleOf} ILIKE ${search})` : sql``}`,
       { ...q, search: q.search || undefined },
       "cms-documents",
       true,

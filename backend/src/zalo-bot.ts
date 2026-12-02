@@ -154,7 +154,7 @@ const notConfigured = () =>
 export async function sendTestMessage(config: Config, template?: string, chatId?: string) {
   if (!config.zaloBot.token) notConfigured();
   const to = chatId?.trim() || config.zaloBot.chatId;
-  if (!to) fail(409, "ZALO_BOT_NO_CHAT", "Chưa có mã chat: điền ZALO_BOT_CHAT_ID trong .env hoặc mã chat của cố vấn.");
+  if (!to) fail(409, "ZALO_BOT_NO_CHAT", "Chưa có mã chat: điền mã chat nhóm ở tab Thông báo Zalo (hoặc ZALO_BOT_CHAT_ID trong .env).");
   const now = new Date();
   const text = renderTemplate(
     template,
@@ -207,7 +207,7 @@ export async function recentChats(config: Config) {
   return { chats: [...found.values()] };
 }
 
-/** Posts website bookings to the group (ZALO_BOT_CHAT_ID) and/or the advisor on duty; other events are skipped. */
+/** Posts website bookings to the group (admin setting, else ZALO_BOT_CHAT_ID) and/or the advisor on duty; other events are skipped. */
 export class ZaloBotAdapter implements NotificationProvider {
   constructor(
     readonly db: Database,
@@ -235,7 +235,8 @@ export class ZaloBotAdapter implements NotificationProvider {
       )
     )?.payload;
     const advisor = advisorOnDuty(settings, +new Date(b.occurred_at));
-    const targets = alertTargets(settings?.zaloTarget, this.config.zaloBot.chatId, advisor?.zaloChatId);
+    const group = settings?.zaloGroupChatId?.trim() || this.config.zaloBot.chatId;
+    const targets = alertTargets(settings?.zaloTarget, group, advisor?.zaloChatId);
     if (!targets.length) return { status: "BLOCKED", code: "NO_CHAT" };
     const text = renderTemplate(
       settings?.zaloTemplate,

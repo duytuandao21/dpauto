@@ -76,6 +76,10 @@
 :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content > :first-child {
   margin-top: 0;
 }
+/* Headings inside the article run full width like the text; balance (page titles) halves long ones. */
+:is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content :is(h2, h3, h4) {
+  text-wrap: pretty;
+}
 :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h2 {
   margin-top: 48px;
   font-size: 32px;

@@ -2,6 +2,7 @@ import { localPath } from "@/lib/public-paths";
 import type { MetadataRoute } from "next";
 import { publicArticles, publicContent, publicFeed } from "@/lib/public-cms";
 import { siteCatalog, siteCategoryPage, siteServices } from "@/lib/site-content";
+import { promotionIndexable, sitePromotions } from "@/lib/promotions";
 
 export const revalidate = 0;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -44,6 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/thanh-qua",
     "/phu-kien",
     "/tin-tuc",
+    "/khuyen-mai",
     "/gioi-thieu",
     "/lien-he",
     "/chinh-sach-bao-mat",
@@ -51,6 +53,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...services.map((s) => `/dich-vu/${s.slug}`),
     ...categories.map((c) => `/phu-kien/${c!.slug}`),
     ...articles.map((a) => `/tin-tuc/${a.slug}`),
+    ...sitePromotions(feed)
+      .filter((p) => promotionIndexable(p))
+      .map((p) => `/khuyen-mai/${p.slug}`),
   ]
     .filter((path) => !hidden.has(path || "/"))
     .map((path) => ({ url: `${origin.replace(/\/$/, "")}${path}` }));

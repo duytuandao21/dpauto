@@ -12,6 +12,7 @@ export const cmsKinds = [
   "PROJECT",
   "SEO",
   "CATALOG",
+  "PROMOTION",
 ] as const;
 export const pageKeys = [
   "home.hero",
@@ -37,11 +38,12 @@ export const pageKeys = [
   "our-work",
   "news",
   "phu-kien",
+  "khuyen-mai",
 ];
 // Lowercase ASCII letters, digits and single hyphens only.
 export const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const seoPath =
-  /^(\/|\/(news|services|dich-vu)(\/[a-z0-9]+(?:-[a-z0-9]+)*)?|\/(about|contact|privacy|terms|our-work|phu-kien|chinh-sach-dat-lich))$/;
+  /^(\/|\/(news|services|dich-vu|khuyen-mai)(\/[a-z0-9]+(?:-[a-z0-9]+)*)?|\/(about|contact|privacy|terms|our-work|phu-kien|chinh-sach-dat-lich))$/;
 
 const str = (n: number) => z.string().trim().max(n);
 const opt = (n: number) => str(n).optional();
@@ -309,6 +311,32 @@ const news = z.strictObject({
   author: opt(120),
   publishAt: instant.optional(),
 });
+/** A promotion at /khuyen-mai/<key>; it shows from startDate and moves to "ended" after endDate (Vietnam days). */
+const promotion = z
+  .strictObject({
+    ...legacy,
+    ...listing,
+    title: str(180).min(1),
+    description: str(1000).default(""),
+    /** Short offer label on the card, e.g. "−20%", "Tặng rửa xe". */
+    badge: opt(40),
+    startDate: date.optional(),
+    endDate: date.optional(),
+    /** Pinned promotions lead the list. */
+    pinned: z.boolean().optional(),
+    image: image.nullable().optional(),
+    banner: image.nullable().optional(),
+    conditions: z.array(str(300).min(1)).max(30).optional(),
+    /** Website service keys the offer applies to; the booking form pre-ticks them. */
+    services: z.array(str(120).min(1)).max(30).optional(),
+    body: rich.optional(),
+    faq: z.array(qa).max(40).optional(),
+    ...seoFields,
+  })
+  .refine((p) => !p.startDate || !p.endDate || p.startDate <= p.endDate, {
+    message: "PROMOTION_DATES",
+    path: ["endDate"],
+  });
 const money = z.number().int().min(0).max(10_000_000_000).nullable().optional();
 const accessory = z.strictObject({
   ...listing,
@@ -376,7 +404,9 @@ const settings = z.strictObject({
     .optional(),
   /** Zalo Bot new-booking message with {variables} (backend/src/zalo-bot.ts); empty = default. */
   zaloTemplate: opt(2000),
-  /** Who gets the alert: the group (ZALO_BOT_CHAT_ID), the advisor on duty, or both (default). */
+  /** Advisors' group chat for new-booking alerts; empty = ZALO_BOT_CHAT_ID. Stripped from the public feed. */
+  zaloGroupChatId: opt(80),
+  /** Who gets the alert: the group, the advisor on duty, or both (default). */
   zaloTarget: z.enum(["GROUP", "ADVISOR", "BOTH"]).optional(),
   email: str(160).default(""),
   address: str(300).default(""),
@@ -481,6 +511,7 @@ export const payloadSchemas = {
   PROJECT: project,
   SEO: seo,
   CATALOG: catalog,
+  PROMOTION: promotion,
 } as const;
 
 export const cmsQuery = z.strictObject({

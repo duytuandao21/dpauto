@@ -64,15 +64,17 @@ function Preview({ text }: { text: string }) {
 
 type Chat = { chatId: string; name: string; type: string; text: string };
 
-/** An advisor's Zalo Bot chat id: typed, or picked from people who just messaged the bot. */
+/** A Zalo Bot chat id (an advisor's, or with `group` the advisors' group): typed, or picked from recent chats. */
 export function ZaloChatField({
   value,
   onChange,
   disabled,
+  group,
 }: {
   value?: string;
   onChange: (chatId: string | undefined) => void;
   disabled?: boolean;
+  group?: boolean;
 }) {
   const toast = useToast(),
     [busy, setBusy] = useState(false),
@@ -81,7 +83,7 @@ export function ZaloChatField({
     setBusy(true);
     try {
       const r = await command<{ chats: Chat[] }>("admin/cms/zalo-chats", {});
-      setChats(r.data.chats.filter((c) => c.type !== "GROUP"));
+      setChats(r.data.chats.filter((c) => (c.type === "GROUP") === !!group));
     } catch (e) {
       toast("danger", errorText(e, "Không đọc được tin nhắn của bot."));
     } finally {
@@ -92,7 +94,7 @@ export function ZaloChatField({
     setBusy(true);
     try {
       await command("admin/cms/zalo-test", { chatId: value });
-      toast("success", "Đã gửi tin thử cho cố vấn này.");
+      toast("success", group ? "Đã gửi tin thử vào nhóm này." : "Đã gửi tin thử cho cố vấn này.");
     } catch (e) {
       toast("danger", errorText(e, "Không gửi được tin thử."));
     } finally {
@@ -101,18 +103,20 @@ export function ZaloChatField({
   };
   return (
     <div className="cms-field cms-span-2">
-      <span>Mã chat Zalo Bot</span>
+      <span>{group ? "Mã chat nhóm cố vấn" : "Mã chat Zalo Bot"}</span>
       <Input
         maxLength={80}
         disabled={disabled}
         value={value || ""}
-        placeholder="Để trống nếu không nhận tin riêng"
-        aria-label="Mã chat Zalo Bot"
+        placeholder={
+          group ? "Để trống sẽ dùng ZALO_BOT_CHAT_ID trong .env" : "Để trống nếu không nhận tin riêng"
+        }
+        aria-label={group ? "Mã chat nhóm cố vấn" : "Mã chat Zalo Bot"}
         onChange={(e) => onChange(e.target.value.trim() || undefined)}
       />
       <div className="cms-actions">
         <Button size="sm" icon="search" disabled={disabled || busy} onClick={find}>
-          Tìm người vừa nhắn bot
+          {group ? "Tìm nhóm vừa nhắn bot" : "Tìm người vừa nhắn bot"}
         </Button>
         <Button size="sm" icon="send" disabled={disabled || busy || !value} onClick={test}>
           Gửi tin thử
@@ -138,13 +142,17 @@ export function ZaloChatField({
             ))
           ) : (
             <small className="cms-help">
-              Chưa có tin mới. Nhờ cố vấn nhắn bot một câu bất kỳ rồi bấm tìm lại.
+              {group
+                ? "Chưa có tin mới từ nhóm. Nhắn một câu bất kỳ trong nhóm có bot rồi bấm tìm lại."
+                : "Chưa có tin mới. Nhờ cố vấn nhắn bot một câu bất kỳ rồi bấm tìm lại."}
             </small>
           )}
         </div>
       )}
       <small>
-        Cố vấn nhắn bot một câu, rồi bấm “Tìm người vừa nhắn bot” và chọn tên. Mã này không hiện trên website.
+        {group
+          ? "Thêm bot vào nhóm, nhắn một câu trong nhóm, rồi bấm “Tìm nhóm vừa nhắn bot” và chọn. Mã này không hiện trên website."
+          : "Cố vấn nhắn bot một câu, rồi bấm “Tìm người vừa nhắn bot” và chọn tên. Mã này không hiện trên website."}
       </small>
     </div>
   );
@@ -193,7 +201,10 @@ export function ZaloTemplateCard({
   const sendTest = async () => {
     setSending(true);
     try {
-      await command("admin/cms/zalo-test", { template: payload.zaloTemplate || undefined });
+      await command("admin/cms/zalo-test", {
+        template: payload.zaloTemplate || undefined,
+        chatId: payload.zaloGroupChatId || undefined,
+      });
       toast("success", "Đã gửi tin thử vào nhóm Zalo.");
     } catch (e) {
       toast("danger", errorText(e, "Không gửi được tin thử."));
@@ -207,6 +218,12 @@ export function ZaloTemplateCard({
       description="Bot Zalo gửi tin này vào nhóm cố vấn và/hoặc cố vấn đang trực mỗi khi khách đặt lịch trên website. Bôi chọn chữ rồi bấm nút để định dạng; dòng nào có thông tin trống (ví dụ khách không ghi chú) sẽ tự ẩn."
     >
       <div className="cms-form-grid">
+        <ZaloChatField
+          group
+          value={payload.zaloGroupChatId}
+          disabled={disabled}
+          onChange={(zaloGroupChatId) => set({ zaloGroupChatId })}
+        />
         <Field
           label="Gửi tin tới"
           help="Mã chat riêng của từng cố vấn nhập ở tab “Số cố vấn”. Cố vấn đang trực chưa có mã chat thì tin vẫn gửi vào nhóm."

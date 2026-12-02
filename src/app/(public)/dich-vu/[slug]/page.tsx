@@ -7,6 +7,7 @@ import { findService, siteServices, siteSettings } from "@/lib/site-content";
 import { defaultSeoTitle, parseJsonLd } from "@/lib/service-seo";
 import { serviceJsonLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
+import { sitePromotions } from "@/lib/promotions";
 
 // Services added in the CMS have no built-in page, so unknown slugs are resolved per request.
 export function generateStaticParams() {
@@ -72,6 +73,10 @@ export default async function ServicePage({
     <ServiceDetail
       service={service}
       others={services.filter((s) => s.key !== service.key)}
+      // Already sorted: running first, pinned first, then ending soonest.
+      promotion={sitePromotions(feed).find(
+        (p) => p.status.state === "active" && p.services.includes(service.key),
+      )}
     />
     </>
   );

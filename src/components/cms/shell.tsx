@@ -65,6 +65,12 @@ export const nav: { title: string; items: NavItem[] }[] = [
         icon: "newspaper",
         kinds: ["NEWS"],
       },
+      {
+        href: "/admin/khuyen-mai",
+        label: "Khuyến mãi",
+        icon: "star",
+        kinds: ["PROMOTION"],
+      },
       { href: "/admin/trang", label: "Các trang", icon: "file" },
     ],
   },

@@ -2,6 +2,7 @@
 import type { SiteImage } from "./content";
 import type { SiteCategoryPage, SiteService, siteSettings } from "./site-content";
 import { openingHours } from "./service-seo";
+import type { SitePromotion } from "./promotions";
 
 type Settings = ReturnType<typeof siteSettings>;
 
@@ -126,6 +127,94 @@ export function categoryJsonLd(
     graph.push({
       "@type": "FAQPage",
       mainEntity: page.faq.map((f) => ({
+        "@type": "Question",
+        name: f.question,
+        acceptedAnswer: { "@type": "Answer", text: f.answer },
+      })),
+    });
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
+const crumbs = (list: [string, string][]) => ({
+  "@type": "BreadcrumbList",
+  itemListElement: list.map(([name, path], i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name,
+    item: origin() + path,
+  })),
+});
+
+/** /khuyen-mai: the running and upcoming promotions as a list. */
+export function promotionsJsonLd(list: SitePromotion[]) {
+  const url = origin() + "/khuyen-mai";
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": url,
+        name: "Khuyến mãi",
+        url,
+        isPartOf: { "@id": businessId() },
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: list.map((p, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: p.title,
+            url: url + "/" + p.slug,
+          })),
+        },
+      },
+      crumbs([
+        ["Trang chủ", "/"],
+        ["Khuyến mãi", "/khuyen-mai"],
+      ]),
+    ],
+  };
+}
+
+/** One promotion: an Offer from the business on the services it covers, with its validity dates. */
+export function promotionJsonLd(p: SitePromotion, services: SiteService[]) {
+  const url = origin() + "/khuyen-mai/" + p.slug;
+  const graph: Record<string, unknown>[] = [
+    {
+      "@type": "Offer",
+      "@id": url + "#offer",
+      name: p.title,
+      description: p.seoDescription || p.description,
+      url,
+      image: imageUrl(p.banner || p.image),
+      ...(p.startDate ? { validFrom: p.startDate } : {}),
+      ...(p.endDate ? { validThrough: p.endDate + "T23:59:59+07:00" } : {}),
+      availability:
+        p.status.state === "ended"
+          ? "https://schema.org/Discontinued"
+          : p.status.state === "upcoming"
+            ? "https://schema.org/PreOrder"
+            : "https://schema.org/InStock",
+      offeredBy: { "@id": businessId() },
+      ...(services.length
+        ? {
+            itemOffered: services.map((s) => ({
+              "@type": "Service",
+              name: s.title,
+              url: origin() + "/dich-vu/" + s.slug,
+            })),
+          }
+        : {}),
+    },
+    crumbs([
+      ["Trang chủ", "/"],
+      ["Khuyến mãi", "/khuyen-mai"],
+      [p.title, "/khuyen-mai/" + p.slug],
+    ]),
+  ];
+  if (p.faq.length)
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: p.faq.map((f) => ({
         "@type": "Question",
         name: f.question,
         acceptedAnswer: { "@type": "Answer", text: f.answer },

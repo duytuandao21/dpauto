@@ -14,6 +14,8 @@ import { BrandsSection } from "@/components/sections/brands";
 import { ReviewsSection } from "@/components/sections/reviews";
 import { NewsSection } from "@/components/sections/news";
 import { FAQ } from "@/components/sections/faq";
+import { PromotionsSection } from "@/components/pages/promotions";
+import { sitePromotions } from "@/lib/promotions";
 import { LocationSection } from "@/components/sections/location";
 import { WorkFinalCTA as FinalCTA } from "@/components/sections/our-work-motion";
 import { homeDefaults } from "@/lib/home-defaults";
@@ -58,6 +60,7 @@ export default async function HomePage() {
           description={services?.payload?.description}
         />
       )}
+      <PromotionsSection list={sitePromotions(feed)} />
       <AccessoriesSection />
       <ProcessSection />
       {!pricing?.withdrawn && (

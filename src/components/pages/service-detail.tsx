@@ -7,14 +7,18 @@ import { FAQ } from "@/components/sections/faq";
 import { WorkFinalCTA } from "@/components/sections/our-work-motion";
 import { ServiceHero } from "./service-detail-motion";
 import { CallButton } from "@/components/site/call-button";
+import { PromotionNotice } from "./promotions";
+import type { SitePromotion } from "@/lib/promotions";
 
 /** Service page: compact banner, the article body (text, tables, photos, videos) and FAQ, with a slim sidebar. */
 export function ServiceDetail({
   service,
   others,
+  promotion,
 }: {
   service: SiteService;
   others: SiteService[];
+  promotion?: SitePromotion;
 }) {
   const bodyHtml = withImageWidths(service.overviewHtml);
 
@@ -26,6 +30,7 @@ export function ServiceDetail({
         <div className="service-main">
           {/* Same content and typography as a news article. */}
           <div className="article-body service-article">
+            {promotion && <PromotionNotice promo={promotion} />}
             <div
               className="rich-content"
               dangerouslySetInnerHTML={{ __html: bodyHtml }}

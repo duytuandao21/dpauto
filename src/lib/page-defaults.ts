@@ -21,6 +21,11 @@ export const pageDefaults = {
     },
   },
   news: { title: "Tin tức từ DPAuto", image: banners.news },
+  "khuyen-mai": {
+    title: "Khuyến mãi tại DPAuto",
+    description:
+      "Các chương trình ưu đãi bảo dưỡng, chăm sóc và phụ kiện ô tô đang áp dụng tại Trạm dịch vụ Toàn Trung. Đặt lịch trước để giữ ưu đãi, cố vấn sẽ xác nhận khi bạn mang xe đến.",
+  },
   about: {
     title: "Về DPAuto",
     image: banners.about,

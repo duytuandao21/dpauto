@@ -354,6 +354,26 @@ export const pageConfig: Record<PageKey, Config> = {
     fields: ["title", "image"],
     labels: { title: "Tiêu đề banner", image: "Ảnh banner" },
   },
+  "khuyen-mai": {
+    label: "Trang Khuyến mãi",
+    icon: "star",
+    hint: "Banner, tiêu đề và mô tả đầu trang.",
+    preview: "/khuyen-mai",
+    fields: ["title", "description", "image"],
+    labels: {
+      title: "Tiêu đề trang (H1)",
+      description: "Mô tả ngắn",
+      image: "Ảnh banner",
+    },
+    help: {
+      image:
+        "Ảnh ngang tỉ lệ 12:5 (ví dụ 1920×800). Chỉ hiện khi không có chương trình đang diễn ra nào có ảnh banner (khi có, trang tự trình chiếu banner các chương trình). Để trống thì trang không có banner.",
+    },
+    related: {
+      href: "/admin/khuyen-mai",
+      text: "Các chương trình quản lý ở mục Khuyến mãi.",
+    },
+  },
   "phu-kien": {
     label: "Trang Phụ kiện",
     icon: "package",

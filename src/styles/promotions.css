@@ -1,0 +1,202 @@
+/* Promotions list (/khuyen-mai): category-page heading and banner, news cards. */
+.promotions-page .category-banner + .promotions-section {
+  padding-top: 48px;
+}
+/* Home block: same white as the next section (Phụ kiện), so its top padding alone is the gap. */
+.home-page .promotions-home {
+  padding-bottom: 0;
+}
+/* Banner slideshow: home-hero slides/dots inside the 12:5 category frame; hidden slides take no clicks. */
+.promotions-page .promotion-banner {
+  touch-action: pan-y;
+}
+.promotions-page .promotion-banner .hero-slide {
+  display: block;
+}
+.promotions-page .promotion-banner .hero-slide:not([data-active]) {
+  pointer-events: none;
+}
+/* Service-page offer card: news-card frame (thin border, 16px radius), "Dịch vụ khác" row (thumb + text, red on hover). */
+.promotion-notice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px 10px 10px;
+  border: 1px solid var(--border-dark);
+  border-radius: 16px;
+  corner-shape: superellipse(2);
+  background: var(--surface);
+  color: inherit;
+  /* Hover: brand-card border/shadow, home service-card arrow turn and photo zoom. */
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+.promotion-notice:hover {
+  border-color: #e2000059;
+  box-shadow: 0 10px 28px #e200000d;
+}
+.promotion-notice > .photo {
+  width: 96px;
+  height: 72px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.promotion-notice > .photo img {
+  transition: transform 0.4s;
+}
+.promotion-notice:hover > .photo img {
+  transform: scale(1.04);
+}
+.promotion-notice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.promotion-notice .article-meta {
+  margin: 0;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted-light);
+}
+.promotion-notice .article-meta > span:first-child {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 1.4px;
+}
+.promotion-notice strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  transition: color 0.4s;
+}
+/* Home service-card arrow: ↗ in a soft-red outlined square, turns to → on hover. */
+.promotion-notice-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  flex: none;
+  border: 1px solid #e2000033;
+  border-radius: 7px;
+  color: var(--brand-red);
+}
+.promotion-notice-arrow > .icon {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.4s;
+}
+.promotion-notice:hover strong {
+  color: var(--orange);
+}
+.promotion-notice:hover .promotion-notice-arrow > .icon {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .promotion-notice,
+  .promotion-notice > .photo img,
+  .promotion-notice-arrow > .icon {
+    transition: none;
+  }
+}
+@media (max-width: 809.98px) {
+  .promotion-notice {
+    gap: 12px;
+    padding-right: 14px;
+  }
+  .promotion-notice > .photo {
+    width: 72px;
+    height: 56px;
+    border-radius: 8px;
+  }
+  .promotion-notice strong {
+    font-size: 16px;
+  }
+  /* Phone: the whole card is the link, so the arrow box goes; label, title, then date stack without the "/". */
+  .promotion-notice-arrow {
+    display: none;
+  }
+  .promotion-notice-copy {
+    gap: 2px;
+  }
+  .promotion-notice .article-meta {
+    display: contents;
+  }
+  .promotion-notice .article-meta > span:first-child {
+    letter-spacing: 1px;
+  }
+  .promotion-notice .article-meta > span:nth-child(2) {
+    display: none;
+  }
+  .promotion-notice .article-meta > span:last-child {
+    order: 1;
+    font-size: 13px;
+  }
+}
+.promotions-page .promotions-section .category-heading {
+  margin-bottom: 0;
+}
+/* Promotion cards (list page and home block): equal height per row, title kept at 2 lines so
+   descriptions line up, and the button pinned to the bottom. */
+.promotions-grid {
+  grid-auto-rows: auto;
+  align-items: stretch;
+}
+.promotions-grid .news-card-copy {
+  flex: 1;
+}
+.promotions-grid .news-card h3 {
+  min-height: 2lh;
+}
+.promotions-grid .news-button {
+  margin-top: auto;
+}
+@media (max-width: 809.98px) {
+  /* One card per row: nothing to line up with. */
+  .promotions-grid .news-card h3 {
+    min-height: 0;
+  }
+}
+.promotions-page .promotions-subheading {
+  font-size: 32px;
+  line-height: 1.2;
+  text-align: center;
+}
+.promotions-page .promotions-empty {
+  max-width: 640px;
+  margin: 0 auto;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1.7;
+  text-align: center;
+}
+.promotions-page .promotions-ended > summary {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 8px 4px;
+  color: var(--brand-red);
+  font-weight: 600;
+  cursor: pointer;
+}
+.promotions-page .promotions-ended[open] > summary {
+  margin-bottom: 32px;
+}
+@media (max-width: 809.98px) {
+  .promotions-page .category-banner + .promotions-section {
+    padding-top: 32px;
+  }
+  .promotions-page .promotions-subheading {
+    font-size: 26px;
+  }
+}
