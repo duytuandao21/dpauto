@@ -50,6 +50,14 @@ const fixed: [string, string][] = [
   ["/terms", "Điều khoản sử dụng"],
   ["/chinh-sach-dat-lich", "Chính sách đặt lịch"],
 ];
+/** Domain shown in the Google preview: the public site's, as set at build time. */
+const siteHost = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SITE_URL || "").host;
+  } catch {
+    return "tramdichvutoantrung.com";
+  }
+})();
 /** Rough quality check that mirrors common search snippet limits. */
 function score(title?: string, description?: string) {
   const issues: string[] = [];
@@ -73,7 +81,7 @@ export function Serp({
   return (
     <div className="cms-serp">
       <small>
-        dpauto.vn
+        {siteHost}
         {path === "/" ? "" : path.replace(/\//g, " › ").replace(/^ › /, " › ")}
       </small>
       <strong>{title || "Tiêu đề trang"}</strong>
