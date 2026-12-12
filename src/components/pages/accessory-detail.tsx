@@ -72,10 +72,12 @@ export function AccessoryDetail({
       behavior: smooth(),
     });
   }, [active]);
+  // The chosen version sets the price shown and the booking note; none = the product's own price.
+  const [vi, setVi] = useState(0);
+  const version = product.variants[vi],
+    cur = version || product;
   const onSale =
-    product.salePrice != null &&
-    product.price != null &&
-    product.salePrice < product.price;
+    cur.salePrice != null && cur.price != null && cur.salePrice < cur.price;
   const sections = [
     product.bodyHtml && { id: "gioi-thieu", label: "Giới thiệu" },
     product.specs.length > 0 && { id: "thong-so", label: "Thông số" },
@@ -83,12 +85,25 @@ export function AccessoryDetail({
     product.faq.length > 0 && { id: "cau-hoi", label: "Câu hỏi" },
   ].filter((s): s is { id: string; label: string } => !!s);
   const keySpecs = product.specs.filter((s) => s.key).slice(0, 4);
+  // Shown under the photos on desktop, below the description on phones (CSS picks one).
+  const specStrip = (where: "gallery" | "info") =>
+    keySpecs.length > 0 && (
+      <dl className={`accessory-keyspecs accessory-keyspecs--${where}`}>
+        {keySpecs.map((s, i) => (
+          <div key={s.label + i}>
+            {s.icon && <Icon name={s.icon} />}
+            <dd>{s.value}</dd>
+            <dt>{s.label}</dt>
+          </div>
+        ))}
+      </dl>
+    );
   return (
     <>
       {/* Booking from here pre-ticks accessory installation and names the product. */}
       <BookingPreset
         serviceKeys={["nang-cap-lap-dat-phu-kien-o-to"]}
-        note={`Lắp đặt: ${product.name}`}
+        note={`Lắp đặt: ${product.name}${version ? ` (${version.name})` : ""}`}
       />
       <section className="section accessory-detail">
         <div className="container">
@@ -172,48 +187,46 @@ export function AccessoryDetail({
                   </span>
                 )}
               </div>
-              {keySpecs.length > 0 && (
-                <dl className="accessory-keyspecs">
-                  {keySpecs.map((s, i) => (
-                    <div key={s.label + i}>
-                      {s.icon && <Icon name={s.icon} />}
-                      <dd>{s.value}</dd>
-                      <dt>{s.label}</dt>
-                    </div>
-                  ))}
-                </dl>
-              )}
+              {specStrip("gallery")}
             </div>
             <div className="accessory-info">
               <h1>{product.name}</h1>
               <div className="accessory-price">
-                <strong>{accessoryPrice(product)}</strong>
+                <strong>{accessoryPrice(cur)}</strong>
                 {onSale && (
                   <>
-                    <s>{money(product.price!)}</s>
+                    <s>{money(cur.price!)}</s>
                     <span className="accessory-badge">
                       -
-                      {Math.round(
-                        (1 - product.salePrice! / product.price!) * 100,
-                      )}
+                      {Math.round((1 - cur.salePrice! / cur.price!) * 100)}
                       %
                     </span>
                   </>
                 )}
               </div>
+              {product.variants.length > 1 && (
+                <div
+                  className="accessories-filters"
+                  role="group"
+                  aria-label="Chọn phiên bản"
+                >
+                  {product.variants.map((v, i) => (
+                    <button
+                      key={v.name + i}
+                      type="button"
+                      className={`accessories-filter ${i === vi ? "is-selected" : ""}`}
+                      aria-pressed={i === vi}
+                      onClick={() => setVi(i)}
+                    >
+                      {v.name}
+                    </button>
+                  ))}
+                </div>
+              )}
               {product.description && (
                 <p className="accessory-description">{product.description}</p>
               )}
-              {product.highlights.length > 0 && (
-                <ul className="accessory-highlights">
-                  {product.highlights.map((h) => (
-                    <li key={h}>
-                      <Icon name="check" />
-                      <span>{h}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {specStrip("info")}
               <div className="accessory-actions">
                 <BookingLauncher label="Đặt lịch lắp đặt" />
                 <Button href={phone.href} variant="secondary" icon="phone">
@@ -230,7 +243,7 @@ export function AccessoryDetail({
               </div>
               <p className="accessory-note">
                 <Icon name="shield" />
-                Hàng chính hãng, lắp đặt và bảo hành tại xưởng.
+                Lắp đặt và bảo hành tại trạm
               </p>
             </div>
           </div>

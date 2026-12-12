@@ -41,6 +41,7 @@ import { request } from "@/lib/api/client";
 import type { PublicCatalog } from "@/lib/api/types";
 import { useCatalog } from "./catalog";
 import { servicePrice } from "@/lib/service-price";
+import { accessoryPrice } from "@/lib/accessories";
 import {
   defaultSeoTitle,
   productSeoChecks,
@@ -62,6 +63,8 @@ type Spec = {
   key?: boolean;
   icon?: (typeof specIcons)[number][0];
 };
+
+type Variant = { name: string; price: number | null; salePrice: number | null };
 
 const find = (
   list: { key: string; payload: Payload; html: string }[],
@@ -974,6 +977,8 @@ export function AccessoryEditor({ slug }: { slug: string | null }) {
                       onChange={(category) => set({ category })}
                     />
                   </Field>
+                  {!(payload.variants || []).length && (
+                  <>
                   <Field label="Giá bán (đ)" help="Để trống sẽ hiển thị “Liên hệ”.">
                     <Input
                       inputMode="numeric"
@@ -998,6 +1003,56 @@ export function AccessoryEditor({ slug }: { slug: string | null }) {
                       onChange={(e) => set({ salePrice: num(e.target.value) })}
                     />
                   </Field>
+                  </>
+                  )}
+                  <Repeater
+                    label="Phiên bản"
+                    help="Không bắt buộc. Dùng khi sản phẩm có nhiều bản với giá khác nhau; khách chọn bản trên trang chi tiết, thẻ sản phẩm hiện “Từ” giá bản rẻ nhất."
+                    items={payload.variants}
+                    disabled={disabled}
+                    max={10}
+                    addLabel="Thêm phiên bản"
+                    create={(): Variant => ({ name: "", price: null, salePrice: null })}
+                    title={(v: Variant) =>
+                      [v.name, accessoryPrice(v)].filter(Boolean).join(" · ")
+                    }
+                    onChange={(variants: Variant[]) => {
+                      // The product price follows the cheapest version, for the admin list and sorting.
+                      const c = variants
+                        .filter((v) => (v.salePrice ?? v.price) != null)
+                        .sort((a, b) => (a.salePrice ?? a.price)! - (b.salePrice ?? b.price)!)[0];
+                      set(
+                        variants.length
+                          ? { variants, price: c?.price ?? null, salePrice: c?.salePrice ?? null }
+                          : { variants: undefined },
+                      );
+                    }}
+                    render={(v: Variant, up) => (
+                      <>
+                        <Field label="Tên phiên bản" help="Ví dụ: Bản 4K + cam sau" wide>
+                          <TextLine
+                            maxLength={80}
+                            value={v.name}
+                            onChange={(e) => up({ name: e.target.value })}
+                          />
+                        </Field>
+                        <Field label="Giá bán (đ)" help="Để trống sẽ hiển thị “Liên hệ”.">
+                          <Input
+                            inputMode="numeric"
+                            value={v.price == null ? "" : v.price.toLocaleString("vi-VN")}
+                            onChange={(e) => up({ price: num(e.target.value) })}
+                          />
+                        </Field>
+                        <Field label="Giá khuyến mãi (đ)" help="Không bắt buộc.">
+                          <Input
+                            inputMode="numeric"
+                            value={v.salePrice == null ? "" : v.salePrice.toLocaleString("vi-VN")}
+                            onChange={(e) => up({ salePrice: num(e.target.value) })}
+                          />
+                        </Field>
+                      </>
+                    )}
+                  />
                   <Field label="Mô tả" wide>
                     <Textarea
                       maxLength={2000}

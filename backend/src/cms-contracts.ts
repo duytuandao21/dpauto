@@ -347,6 +347,11 @@ const accessory = z.strictObject({
   category: str(80).default(""),
   price: money,
   salePrice: money,
+  // Versions with their own price; when set, price/salePrice hold the cheapest one (for lists and sorting).
+  variants: z
+    .array(z.strictObject({ name: str(80), price: money, salePrice: money }))
+    .max(10)
+    .optional(),
   description: str(2000).default(""),
   body: rich.optional(),
   images: z.array(image).max(20).default([]),

@@ -147,7 +147,11 @@ export function productJsonLd(
 ) {
   const path = "/phu-kien/" + p.id,
     url = origin() + path,
-    price = p.salePrice ?? p.price;
+    price = p.salePrice ?? p.price,
+    // Versions at different prices: one price range for the product.
+    prices = p.variants
+      .map((v) => v.salePrice ?? v.price)
+      .filter((x): x is number => typeof x === "number" && x > 0);
   const graph: Record<string, unknown>[] = [
     {
       "@type": "Product",
@@ -160,7 +164,19 @@ export function productJsonLd(
       ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
       ...(p.category ? { category: p.category } : {}),
       // No price = "Liên hệ" on the page, so no offer is claimed.
-      ...(typeof price === "number" && price > 0
+      ...(new Set(prices).size > 1
+        ? {
+            offers: {
+              "@type": "AggregateOffer",
+              url,
+              priceCurrency: "VND",
+              lowPrice: Math.min(...prices),
+              highPrice: Math.max(...prices),
+              offerCount: prices.length,
+              seller: { "@id": businessId() },
+            },
+          }
+        : typeof price === "number" && price > 0
         ? {
             offers: {
               "@type": "Offer",

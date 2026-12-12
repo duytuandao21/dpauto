@@ -201,10 +201,14 @@ export type Accessory = (typeof accessories)[number];
 export const accessoryPrice = (product: {
   price?: number | null;
   salePrice?: number | null;
+  variants?: { price?: number | null; salePrice?: number | null }[];
 }) => {
   const price = product.salePrice ?? product.price;
+  // Versions at different prices: price holds the cheapest, so the card reads "Từ …".
+  const from =
+    new Set(product.variants?.map((v) => v.salePrice ?? v.price ?? null)).size > 1;
   return typeof price === "number"
-    ? `${price.toLocaleString("vi-VN")}đ`
+    ? `${from ? "Từ " : ""}${price.toLocaleString("vi-VN")}đ`
     : "Liên hệ";
 };
 /** Fields the catalogue needs; CMS products and the built-in list both fit. */

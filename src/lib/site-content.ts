@@ -418,14 +418,26 @@ export function siteAccessories(feed: Feed) {
         pics = (own.length ? own : images(accDefaults.get(key)?.images, {})).map(
           (x, i) => (x.alt ? x : { ...x, alt: i ? `${name} – ảnh ${i + 1}` : name }),
         );
+      const variants = ((p.variants || []) as { name?: string; price?: number | null; salePrice?: number | null }[])
+          .filter((v) => v.name?.trim())
+          .map((v) => ({
+            name: String(v.name).trim(),
+            price: typeof v.price === "number" ? v.price : null,
+            salePrice: typeof v.salePrice === "number" ? v.salePrice : null,
+          })),
+        // Lists, sorting and the "Từ …" label use the cheapest priced version.
+        cheapest = variants
+          .filter((v) => (v.salePrice ?? v.price) != null)
+          .sort((a, b) => (a.salePrice ?? a.price)! - (b.salePrice ?? b.price)!)[0];
       return {
         id: key,
         name,
         // Names from the catalogue; a brand or category removed there is dropped from the product.
         brand: catalogEntry(catalog.brands, p.brand)?.name || "",
         category: catalogEntry(catalog.categories, p.category)?.name || "",
-        price: typeof p.price === "number" ? p.price : null,
-        salePrice: typeof p.salePrice === "number" ? p.salePrice : null,
+        price: cheapest ? cheapest.price : typeof p.price === "number" ? p.price : null,
+        salePrice: cheapest ? cheapest.salePrice : typeof p.salePrice === "number" ? p.salePrice : null,
+        variants,
         description: String(p.description || ""),
         image: pics[0]?.src || "",
         media: pics[0]?.media,
