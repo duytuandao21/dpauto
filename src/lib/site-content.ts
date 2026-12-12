@@ -413,10 +413,14 @@ export function siteAccessories(feed: Feed) {
   return mergeList(feed, "ACCESSORY", defaultAccessories).map(
     ({ key, payload: p }) => {
       const own = images(p.images, feed.assets),
-        pics = own.length ? own : images(accDefaults.get(key)?.images, {});
+        name = String(p.name || ""),
+        // Photos without their own description are described by the product name (alt text for Google).
+        pics = (own.length ? own : images(accDefaults.get(key)?.images, {})).map(
+          (x, i) => (x.alt ? x : { ...x, alt: i ? `${name} – ảnh ${i + 1}` : name }),
+        );
       return {
         id: key,
-        name: String(p.name || ""),
+        name,
         // Names from the catalogue; a brand or category removed there is dropped from the product.
         brand: catalogEntry(catalog.brands, p.brand)?.name || "",
         category: catalogEntry(catalog.categories, p.category)?.name || "",
@@ -452,6 +456,11 @@ export function siteAccessories(feed: Feed) {
             question: String(x.question),
             answer: String(x.answer || ""),
           })),
+        seoTitle: p.seoTitle as string | undefined,
+        seoDescription: p.seoDescription as string | undefined,
+        seoImage: image(p.seoImage, feed.assets),
+        seoSchema: p.seoSchema as string | undefined,
+        noindex: !!p.noindex,
       };
     },
   );

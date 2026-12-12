@@ -1,6 +1,11 @@
 // schema.org JSON-LD for Google: the business (every public page) and each service page.
 import type { SiteImage } from "./content";
-import type { SiteCategoryPage, SiteService, siteSettings } from "./site-content";
+import type {
+  SiteAccessory,
+  SiteCategoryPage,
+  SiteService,
+  siteSettings,
+} from "./site-content";
 import { openingHours } from "./service-seo";
 import type { SitePromotion } from "./promotions";
 
@@ -127,6 +132,57 @@ export function categoryJsonLd(
     graph.push({
       "@type": "FAQPage",
       mainEntity: page.faq.map((f) => ({
+        "@type": "Question",
+        name: f.question,
+        acceptedAnswer: { "@type": "Answer", text: f.answer },
+      })),
+    });
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
+/** Accessory detail page: the product with its price, its breadcrumb and the FAQ. */
+export function productJsonLd(
+  p: SiteAccessory,
+  category?: { name: string; slug: string },
+) {
+  const path = "/phu-kien/" + p.id,
+    url = origin() + path,
+    price = p.salePrice ?? p.price;
+  const graph: Record<string, unknown>[] = [
+    {
+      "@type": "Product",
+      "@id": url + "#product",
+      name: p.name,
+      description: p.seoDescription || p.description,
+      url,
+      sku: p.id,
+      image: p.images.map(imageUrl),
+      ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
+      ...(p.category ? { category: p.category } : {}),
+      // No price = "Liên hệ" on the page, so no offer is claimed.
+      ...(typeof price === "number" && price > 0
+        ? {
+            offers: {
+              "@type": "Offer",
+              url,
+              priceCurrency: "VND",
+              price,
+              seller: { "@id": businessId() },
+            },
+          }
+        : {}),
+    },
+    crumbs([
+      ["Trang chủ", "/"],
+      ["Phụ kiện", "/phu-kien"],
+      ...(category ? [[category.name, "/phu-kien/" + category.slug] as [string, string]] : []),
+      [p.name, path],
+    ]),
+  ];
+  if (p.faq.length)
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: p.faq.map((f) => ({
         "@type": "Question",
         name: f.question,
         acceptedAnswer: { "@type": "Answer", text: f.answer },

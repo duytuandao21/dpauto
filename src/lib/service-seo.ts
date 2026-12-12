@@ -93,6 +93,63 @@ export function seoChecks(input: {
   return checks;
 }
 
+/** Advisory checklist shown in the accessory editor; nothing here blocks saving. */
+export function productSeoChecks(input: {
+  keyword?: string;
+  title: string;
+  description: string;
+  slug: string;
+  body?: Node;
+  photoCount: number;
+  hasPrice: boolean;
+  hasBrand: boolean;
+  hasCategory: boolean;
+  highlightCount: number;
+  specCount: number;
+  faqCount: number;
+}): SeoCheck[] {
+  const o = outline(input.body);
+  const words = o.all.split(/\s+/).filter(Boolean).length;
+  const k = fold(input.keyword || "");
+  const has = (s: string) => fold(s).includes(k);
+  const t = input.title.length,
+    d = input.description.length;
+  const checks: SeoCheck[] = [
+    { ok: t >= 30 && t <= 60, text: `Tiêu đề ${t} ký tự (nên 30–60)` },
+    { ok: d >= 70 && d <= 160, text: `Mô tả ${d} ký tự (nên 70–160)` },
+  ];
+  if (k) {
+    const kSlug = k.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    checks.push(
+      { ok: has(input.title), text: "Từ khoá có trong tiêu đề SEO" },
+      { ok: has(input.description), text: "Từ khoá có trong mô tả" },
+      { ok: input.slug.includes(kSlug), text: "Từ khoá có trong đường dẫn" },
+      { ok: has(o.all), text: "Từ khoá có trong phần Giới thiệu" },
+    );
+  } else checks.push({ ok: false, text: "Chưa nhập từ khoá chính" });
+  checks.push(
+    { ok: words >= 300, text: `Giới thiệu ${words} chữ (nên từ 300)` },
+    { ok: input.photoCount >= 3, text: `${input.photoCount} ảnh sản phẩm (nên từ 3)` },
+  );
+  if (o.images.length)
+    checks.push({
+      ok: o.images.every((a) => a.trim()),
+      text: `${o.images.filter((a) => !a.trim()).length} / ${o.images.length} ảnh trong Giới thiệu chưa có mô tả`,
+    });
+  checks.push(
+    {
+      ok: o.links.some((h) => h.startsWith("/") || h.startsWith("#")),
+      text: "Giới thiệu có link sang trang khác trong website",
+    },
+    { ok: input.hasPrice, text: "Có giá bán (Google hiện giá trong kết quả tìm kiếm)" },
+    { ok: input.hasBrand && input.hasCategory, text: "Đã chọn thương hiệu và danh mục" },
+    { ok: input.highlightCount >= 3, text: `${input.highlightCount} điểm nổi bật (nên 3–5)` },
+    { ok: input.specCount >= 3, text: `${input.specCount} thông số kỹ thuật (nên từ 3)` },
+    { ok: input.faqCount >= 3, text: `${input.faqCount} câu hỏi FAQ (nên từ 3)` },
+  );
+  return checks;
+}
+
 const days: [RegExp, string][] = [
   [/^(thu hai|t2)$/, "Mo"],
   [/^(thu ba|t3)$/, "Tu"],

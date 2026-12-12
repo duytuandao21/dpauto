@@ -371,6 +371,9 @@ const accessory = z.strictObject({
     .max(20)
     .optional(),
   faq: z.array(qa).max(40).optional(),
+  /** Search/share overrides; empty = the product name, its description and first photo. */
+  ...seoFields,
+  noindex: z.boolean().optional(),
 });
 const project = z.strictObject({
   ...listing,

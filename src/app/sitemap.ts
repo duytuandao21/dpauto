@@ -1,7 +1,12 @@
 import { localPath } from "@/lib/public-paths";
 import type { MetadataRoute } from "next";
 import { publicArticles, publicContent, publicFeed } from "@/lib/public-cms";
-import { siteCatalog, siteCategoryPage, siteServices } from "@/lib/site-content";
+import {
+  siteAccessories,
+  siteCatalog,
+  siteCategoryPage,
+  siteServices,
+} from "@/lib/site-content";
 import { promotionIndexable, sitePromotions } from "@/lib/promotions";
 
 export const revalidate = 0;
@@ -52,6 +57,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/dieu-khoan-dich-vu",
     ...services.map((s) => `/dich-vu/${s.slug}`),
     ...categories.map((c) => `/phu-kien/${c!.slug}`),
+    ...siteAccessories(feed)
+      .filter((a) => !a.noindex)
+      .map((a) => `/phu-kien/${a.id}`),
     ...articles.map((a) => `/tin-tuc/${a.slug}`),
     ...sitePromotions(feed)
       .filter((p) => promotionIndexable(p))

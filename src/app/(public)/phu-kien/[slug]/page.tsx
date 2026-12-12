@@ -13,6 +13,9 @@ import {
   siteCatalog,
   siteCategoryPage,
 } from "@/lib/site-content";
+import { parseJsonLd } from "@/lib/service-seo";
+import { productJsonLd } from "@/lib/structured-data";
+import { JsonLd } from "@/components/seo/json-ld";
 
 // /phu-kien/<slug> is a category page or a product (categories first; the CMS keeps the two apart).
 // Products added in the CMS have no built-in page, so unknown slugs are resolved per request.
@@ -29,10 +32,36 @@ export async function generateMetadata({
     category = siteCategoryPage(feed, slug);
   if (category) return categoryMetadata(category);
   const product = siteAccessories(feed).find((a) => a.id === slug);
-  return publicMetadata("/phu-kien/" + slug, {
+  // SEO saved in the product wins; older settings from the SEO page ("/phu-kien/<slug>") come next.
+  const base = await publicMetadata("/phu-kien/" + slug, {
     title: product?.name,
     description: product?.description,
   });
+  if (!product) return base;
+  const title = product.seoTitle || base.title,
+    description = product.seoDescription || base.description;
+  const share =
+    product.seoImage || (base.openGraph?.images ? undefined : product.images[0]);
+  return {
+    ...base,
+    title,
+    description,
+    robots: {
+      index:
+        !product.noindex &&
+        (typeof base.robots === "object" ? base.robots?.index !== false : true),
+      follow: true,
+    },
+    openGraph: {
+      ...base.openGraph,
+      type: "website",
+      title: title as string,
+      description: description || undefined,
+      url: "/phu-kien/" + product.id,
+      ...(share ? { images: [share.media?.og || share.src] } : {}),
+    },
+    alternates: { canonical: "/phu-kien/" + product.id },
+  };
 }
 export default async function AccessoryPage({
   params,
@@ -62,8 +91,14 @@ export default async function AccessoryPage({
         a.brand && a.brand === product.brand && a.category !== product.category,
     ),
   ].slice(0, 4);
+  // Admin-added blocks go next to the generated ones; invalid text (saved before checks) is skipped.
+  const extra = parseJsonLd(product.seoSchema || "").blocks || [];
   return (
     <div className="home-page accessories-page accessory-detail-page" lang="vi">
+      <JsonLd data={productJsonLd(product, category)} />
+      {extra.map((block, i) => (
+        <JsonLd key={i} data={block} />
+      ))}
       <AccessoryDetail
         product={product}
         related={related}

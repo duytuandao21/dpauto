@@ -3,7 +3,11 @@ import { localPath } from "@/lib/public-paths";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { defaultArticles, defaultServices } from "@/lib/cms-defaults";
+import {
+  defaultAccessories,
+  defaultArticles,
+  defaultServices,
+} from "@/lib/cms-defaults";
 import { CmsIcon } from "../icon";
 import { DocumentEditor } from "../editor";
 import { ImageField } from "../fields";
@@ -20,7 +24,13 @@ import {
   Switch,
   Textarea,
 } from "../ui";
-import { statusLabel, statusOf, useDocuments, type Payload } from "../data";
+import {
+  statusLabel,
+  statusOf,
+  useDocuments,
+  type DocSummary,
+  type Payload,
+} from "../data";
 import {
   defaultSeoTitle,
   parseJsonLd,
@@ -155,16 +165,29 @@ function SeoEditor({ path }: { path: string }) {
   );
 }
 
-const editHref = (r: { path: string; service: string | null }) =>
-  r.service
-    ? `/admin/dich-vu/${r.service}?tab=seo`
-    : `/admin/seo?path=${encodeURIComponent(r.path)}`;
+type SeoRow = {
+  path: string;
+  label: string;
+  doc?: DocSummary;
+  /** Service or product key: its SEO lives in that editor's "SEO" tab. */
+  service: string | null;
+  product?: string;
+  title?: string;
+  issues: string[];
+};
+const editHref = (r: SeoRow) =>
+  r.product
+    ? `/admin/phu-kien/${r.product}?tab=seo`
+    : r.service
+      ? `/admin/dich-vu/${r.service}?tab=seo`
+      : `/admin/seo?path=${encodeURIComponent(r.path)}`;
 
 export function SeoPage() {
   const path = useSearchParams().get("path");
   const docs = useDocuments("SEO"),
     services = useDocuments("SERVICE"),
     news = useDocuments("NEWS"),
+    products = useDocuments("ACCESSORY"),
     [q, setQ] = useState("");
   const rows = useMemo(() => {
     const paths = new Map<string, string>(fixed);
@@ -175,7 +198,7 @@ export function SeoPage() {
     for (const a of defaultArticles)
       paths.set(`/news/${a.key}`, `Tin: ${a.payload.title}`);
     for (const a of news.data) paths.set(`/news/${a.key}`, `Tin: ${a.title}`);
-    return [...paths].map(([p, label]) => {
+    const rows: SeoRow[] = [...paths].map(([p, label]) => {
       const doc = docs.data.find((d) => d.key === p);
       // Services keep their SEO in the service itself (tab "SEO").
       const key = p.startsWith("/services/") ? p.slice(10) : null;
@@ -203,13 +226,36 @@ export function SeoPage() {
         issues: doc ? score(doc.title, doc.summary?.description) : [],
       };
     });
-  }, [docs.data, services.data, news.data]);
+    // Products keep their SEO in the product itself (tab "SEO"); deleted or withdrawn ones are left out.
+    const names = new Map<string, string>(
+      defaultAccessories.map((a) => [a.key, String(a.payload.name || "")]),
+    );
+    for (const a of products.data)
+      if (a.deleted || a.withdrawn) names.delete(a.key);
+      else names.set(a.key, a.title);
+    for (const [key, name] of names) {
+      const s = products.data.find((d) => d.key === key)?.summary;
+      rows.push({
+        path: "/phu-kien/" + key,
+        label: `Phụ kiện: ${name}`,
+        doc: docs.data.find((d) => d.key === "/phu-kien/" + key),
+        service: null,
+        product: key,
+        title: s?.seoTitle,
+        issues: score(
+          (s?.seoTitle || name) + " | DPAuto",
+          s?.seoDescription || s?.description,
+        ),
+      });
+    }
+    return rows;
+  }, [docs.data, services.data, news.data, products.data]);
   if (path) return <SeoEditor key={path} path={path} />;
   const shown = rows.filter(
     (r) => !q || `${r.path} ${r.label}`.toLowerCase().includes(q.toLowerCase()),
   );
   const custom = rows.filter((r) =>
-    r.service ? r.title : r.doc?.publishedRevisionId,
+    r.service || r.product ? r.title : r.doc?.publishedRevisionId,
   ).length;
   return (
     <>
@@ -279,12 +325,12 @@ export function SeoPage() {
                       <td>
                         {r.title || (
                           <span className="cms-help">
-                            {r.service ? "Tự động" : "Mặc định"}
+                            {r.service || r.product ? "Tự động" : "Mặc định"}
                           </span>
                         )}
                       </td>
                       <td>
-                        {!r.doc && !r.service ? (
+                        {!r.doc && !r.service && !r.product ? (
                           <span className="cms-help">—</span>
                         ) : r.issues.length ? (
                           <Badge tone="warn">{r.issues[0]}</Badge>
@@ -295,6 +341,8 @@ export function SeoPage() {
                       <td>
                         {r.service ? (
                           <Badge tone="info">Trong dịch vụ</Badge>
+                        ) : r.product ? (
+                          <Badge tone="info">Trong sản phẩm</Badge>
                         ) : (
                           <Badge tone={r.doc ? statusLabel[st].tone : "neutral"}>
                             {r.doc ? statusLabel[st].text : "Mặc định"}

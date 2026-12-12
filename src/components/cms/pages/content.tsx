@@ -41,7 +41,11 @@ import { request } from "@/lib/api/client";
 import type { PublicCatalog } from "@/lib/api/types";
 import { useCatalog } from "./catalog";
 import { servicePrice } from "@/lib/service-price";
-import { defaultSeoTitle, seoChecks } from "@/lib/service-seo";
+import {
+  defaultSeoTitle,
+  productSeoChecks,
+  seoChecks,
+} from "@/lib/service-seo";
 import { useSearchParams } from "next/navigation";
 import { SeoFields } from "./seo";
 
@@ -796,6 +800,9 @@ function CatalogSelect({
 export function AccessoryEditor({ slug }: { slug: string | null }) {
   const d = find(defaultAccessories, slug);
   const catalog = useCatalog();
+  const [tab, setTab] = useState<"product" | "seo">(
+    useSearchParams().get("tab") === "seo" ? "seo" : "product",
+  );
   return (
     <DocumentEditor
       kind="ACCESSORY"
@@ -807,283 +814,341 @@ export function AccessoryEditor({ slug }: { slug: string | null }) {
       slugFrom="name"
       defaults={d?.payload || null}
       previewPath={(key) => "/phu-kien/" + key}
-      render={({ payload, set, disabled }) => (
-        <>
-          <Card title="Thông tin sản phẩm">
-            <div className="cms-form-grid">
-              <Field label="Tên sản phẩm" wide>
-                <TextLine
-                  required
-                  maxLength={180}
-                  disabled={disabled}
-                  value={payload.name || ""}
-                  onChange={(e) => set({ name: e.target.value })}
-                />
-              </Field>
-              <Field
-                label="Thương hiệu"
-                help="Thêm hoặc sửa ở mục “Thương hiệu & danh mục”."
-              >
-                <CatalogSelect
-                  list={catalog?.brands}
-                  value={payload.brand}
-                  empty="Chọn thương hiệu"
-                  disabled={disabled}
-                  onChange={(brand) => set({ brand })}
-                />
-              </Field>
-              <Field label="Danh mục">
-                <CatalogSelect
-                  list={catalog?.categories}
-                  value={payload.category}
-                  empty="Chọn danh mục"
-                  disabled={disabled}
-                  onChange={(category) => set({ category })}
-                />
-              </Field>
-              <Field label="Giá bán (đ)" help="Để trống sẽ hiển thị “Liên hệ”.">
-                <Input
-                  inputMode="numeric"
-                  disabled={disabled}
-                  value={
-                    payload.price == null
-                      ? ""
-                      : payload.price.toLocaleString("vi-VN")
-                  }
-                  onChange={(e) => set({ price: num(e.target.value) })}
-                />
-              </Field>
-              <Field label="Giá khuyến mãi (đ)" help="Không bắt buộc.">
-                <Input
-                  inputMode="numeric"
-                  disabled={disabled}
-                  value={
-                    payload.salePrice == null
-                      ? ""
-                      : payload.salePrice.toLocaleString("vi-VN")
-                  }
-                  onChange={(e) => set({ salePrice: num(e.target.value) })}
-                />
-              </Field>
-              <Field label="Mô tả" wide>
-                <Textarea
-                  maxLength={2000}
-                  disabled={disabled}
-                  value={payload.description || ""}
-                  onChange={(e) => set({ description: e.target.value })}
-                />
-              </Field>
-              <Field label="Thứ tự hiển thị">
-                <Input
-                  type="number"
-                  min={0}
-                  disabled={disabled}
-                  value={payload.order ?? ""}
-                  onChange={(e) =>
-                    set({
-                      order:
-                        e.target.value === "" ? undefined : +e.target.value,
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Trang chủ">
-                <Switch
-                  label="Hiện ở mục phụ kiện nổi bật trang chủ (tối đa 4 sản phẩm, bật/tắt nhanh ở danh sách)"
-                  checked={!!payload.featured}
-                  disabled={disabled}
-                  onChange={(featured) =>
-                    set({ featured: featured || undefined })
-                  }
-                />
-              </Field>
-              <Field
-                label="Link tham khảo của hãng"
-                help="Không hiển thị cho khách."
-                wide
-              >
-                <Input
-                  maxLength={600}
-                  disabled={disabled}
-                  value={payload.source || ""}
-                  onChange={(e) => set({ source: e.target.value || undefined })}
-                />
-              </Field>
-            </div>
-          </Card>
-          <Card title="Ảnh sản phẩm">
-            <div className="cms-form-grid">
-              <GalleryField
-                label="Ảnh"
-                help="Ảnh đầu tiên là ảnh chính trên thẻ sản phẩm."
-                value={payload.images}
-                disabled={disabled}
-                max={20}
-                onChange={(images) => set({ images })}
-              />
-            </div>
-          </Card>
-          <Card title="Trang chi tiết sản phẩm">
-            <div className="cms-form-grid">
-              <Repeater
-                label="Điểm nổi bật"
-                help="3–5 dòng ngắn, hiện cạnh giá với dấu ✓."
-                items={payload.highlights}
-                disabled={disabled}
-                max={8}
-                addLabel="Thêm điểm nổi bật"
-                create={() => ({ text: "" })}
-                title={(h: { text: string }) => h.text}
-                onChange={(highlights) => set({ highlights })}
-                render={(h: { text: string }, up) => (
-                  <Field label="Nội dung" wide>
+      render={({ payload, set, disabled }) => {
+        const key = slug || slugify(String(payload.name || ""));
+        const checks = productSeoChecks({
+          keyword: payload.seoKeyword,
+          title: (payload.seoTitle || String(payload.name || "")) + " | DPAuto",
+          description: String(
+            payload.seoDescription || payload.description || "",
+          ),
+          slug: key,
+          body: payload.body,
+          photoCount: (payload.images || []).length,
+          hasPrice: typeof payload.price === "number" && payload.price > 0,
+          hasBrand: !!payload.brand,
+          hasCategory: !!payload.category,
+          highlightCount: ((payload.highlights || []) as { text: string }[])
+            .filter((h) => h.text?.trim()).length,
+          specCount: ((payload.specs || []) as Spec[]).filter(
+            (x) => x.label?.trim() && x.value?.trim(),
+          ).length,
+          faqCount: (payload.faq || []).length,
+        });
+        return (
+          <>
+            <Tabs
+              label="Phần nội dung sản phẩm"
+              value={tab}
+              onChange={setTab}
+              items={[
+                { value: "product", label: "Sản phẩm", icon: "package" },
+                {
+                  value: "seo",
+                  label: `SEO (${checks.filter((c) => c.ok).length}/${checks.length})`,
+                  icon: "globe",
+                },
+              ]}
+            />
+            {tab === "product" && (
+              <>
+                <Card title="Thông tin sản phẩm">
+                <div className="cms-form-grid">
+                  <Field label="Tên sản phẩm" wide>
                     <TextLine
-                      maxLength={200}
-                      value={h.text}
-                      onChange={(e) => up({ text: e.target.value })}
+                      required
+                      maxLength={180}
+                      disabled={disabled}
+                      value={payload.name || ""}
+                      onChange={(e) => set({ name: e.target.value })}
                     />
                   </Field>
-                )}
-              />
-              <RichText
-                label="Giới thiệu sản phẩm"
-                help="Chữ, ảnh, video YouTube. Hiện ở mục “Giới thiệu” trên trang chi tiết."
-                initial={payload.body}
-                disabled={disabled}
-                onChange={(body) => set({ body })}
-              />
-              <Repeater
-                label="Thông số kỹ thuật"
-                help="Bật “Hiện dưới ảnh” cho tối đa 4 thông số chính; sản phẩm không bật thông số nào thì dải này không hiện."
-                items={payload.specs}
-                disabled={disabled}
-                max={40}
-                addLabel="Thêm thông số"
-                create={(): Spec => ({ label: "", value: "" })}
-                title={(x: Spec) =>
-                  (x.key ? "★ " : "") +
-                  [x.label, x.value].filter(Boolean).join(": ")
-                }
-                onChange={(specs) => set({ specs })}
-                render={(x: Spec, up) => (
-                  <>
-                    <Field label="Hiện dưới ảnh sản phẩm" wide>
-                      <Switch
-                        label="Thông số chính"
-                        checked={!!x.key}
-                        disabled={
-                          disabled ||
-                          (!x.key &&
-                            ((payload.specs || []) as Spec[]).filter(
-                              (s) => s.key,
-                            ).length >= 4)
-                        }
-                        onChange={(v) => up({ key: v || undefined })}
-                      />
-                    </Field>
-                    <Field label="Icon" help="Hiện cạnh thông số dưới ảnh.">
-                      <Select
-                        value={x.icon || ""}
-                        disabled={disabled}
-                        onChange={(e) =>
-                          up({
-                            icon: (e.target.value || undefined) as Spec["icon"],
-                          })
-                        }
-                      >
-                        <option value="">Không có icon</option>
-                        {specIcons.map(([v, l]) => (
-                          <option key={v} value={v}>
-                            {l}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label="Tên thông số" help="Ví dụ: Độ phân giải">
-                      <Input
-                        maxLength={80}
-                        value={x.label}
-                        onChange={(e) => up({ label: e.target.value })}
-                      />
-                    </Field>
-                    <Field
-                      label="Giá trị"
-                      help="Ví dụ: 4K 3840×2160. Thông số chính nên ngắn, ví dụ: 4K"
-                    >
-                      <Input
-                        maxLength={200}
-                        value={x.value}
-                        onChange={(e) => up({ value: e.target.value })}
-                      />
-                    </Field>
-                  </>
-                )}
-              />
-              <Repeater
-                label="Trong hộp có gì"
-                help="Không bắt buộc. Để trống thì khối này không hiện."
-                items={payload.inBox}
-                disabled={disabled}
-                max={20}
-                addLabel="Thêm món"
-                create={() => ({ title: "", image: null })}
-                title={(x: { title: string; image?: ImageValue | null }) =>
-                  x.title
-                }
-                onChange={(inBox) => set({ inBox })}
-                render={(
-                  x: { title: string; image?: ImageValue | null },
-                  up,
-                ) => (
-                  <>
-                    <Field label="Tên món" wide>
-                      <Input
-                        maxLength={120}
-                        value={x.title}
-                        onChange={(e) => up({ title: e.target.value })}
-                      />
-                    </Field>
-                    <ImageField
-                      label="Ảnh"
-                      value={x.image}
-                      onChange={(image) => up({ image })}
+                  <Field
+                    label="Thương hiệu"
+                    help="Thêm hoặc sửa ở mục “Thương hiệu & danh mục”."
+                  >
+                    <CatalogSelect
+                      list={catalog?.brands}
+                      value={payload.brand}
+                      empty="Chọn thương hiệu"
+                      disabled={disabled}
+                      onChange={(brand) => set({ brand })}
                     />
-                  </>
-                )}
-              />
-              <Repeater
-                label="Câu hỏi thường gặp"
-                help="Không bắt buộc. Để trống thì khối này không hiện."
-                items={payload.faq}
-                disabled={disabled}
-                max={40}
-                addLabel="Thêm câu hỏi"
-                create={() => ({ question: "", answer: "" })}
-                title={(x: { question: string; answer: string }) => x.question}
-                onChange={(faq) => set({ faq })}
-                render={(x: { question: string; answer: string }, up) => (
-                  <>
-                    <Field label="Câu hỏi" wide>
-                      <TextLine
-                        maxLength={300}
-                        value={x.question}
-                        onChange={(e) => up({ question: e.target.value })}
-                      />
-                    </Field>
-                    <Field label="Trả lời" wide>
-                      <Textarea
-                        maxLength={3000}
-                        value={x.answer}
-                        onChange={(e) => up({ answer: e.target.value })}
-                      />
-                    </Field>
-                  </>
-                )}
-              />
-            </div>
-          </Card>
-        </>
-      )}
+                  </Field>
+                  <Field label="Danh mục">
+                    <CatalogSelect
+                      list={catalog?.categories}
+                      value={payload.category}
+                      empty="Chọn danh mục"
+                      disabled={disabled}
+                      onChange={(category) => set({ category })}
+                    />
+                  </Field>
+                  <Field label="Giá bán (đ)" help="Để trống sẽ hiển thị “Liên hệ”.">
+                    <Input
+                      inputMode="numeric"
+                      disabled={disabled}
+                      value={
+                        payload.price == null
+                          ? ""
+                          : payload.price.toLocaleString("vi-VN")
+                      }
+                      onChange={(e) => set({ price: num(e.target.value) })}
+                    />
+                  </Field>
+                  <Field label="Giá khuyến mãi (đ)" help="Không bắt buộc.">
+                    <Input
+                      inputMode="numeric"
+                      disabled={disabled}
+                      value={
+                        payload.salePrice == null
+                          ? ""
+                          : payload.salePrice.toLocaleString("vi-VN")
+                      }
+                      onChange={(e) => set({ salePrice: num(e.target.value) })}
+                    />
+                  </Field>
+                  <Field label="Mô tả" wide>
+                    <Textarea
+                      maxLength={2000}
+                      disabled={disabled}
+                      value={payload.description || ""}
+                      onChange={(e) => set({ description: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Thứ tự hiển thị">
+                    <Input
+                      type="number"
+                      min={0}
+                      disabled={disabled}
+                      value={payload.order ?? ""}
+                      onChange={(e) =>
+                        set({
+                          order:
+                            e.target.value === "" ? undefined : +e.target.value,
+                        })
+                      }
+                    />
+                  </Field>
+                  <Field label="Trang chủ">
+                    <Switch
+                      label="Hiện ở mục phụ kiện nổi bật trang chủ (tối đa 4 sản phẩm, bật/tắt nhanh ở danh sách)"
+                      checked={!!payload.featured}
+                      disabled={disabled}
+                      onChange={(featured) =>
+                        set({ featured: featured || undefined })
+                      }
+                    />
+                  </Field>
+                  <Field
+                    label="Link tham khảo của hãng"
+                    help="Không hiển thị cho khách."
+                    wide
+                  >
+                    <Input
+                      maxLength={600}
+                      disabled={disabled}
+                      value={payload.source || ""}
+                      onChange={(e) => set({ source: e.target.value || undefined })}
+                    />
+                  </Field>
+                </div>
+              </Card>
+              <Card title="Ảnh sản phẩm">
+                <div className="cms-form-grid">
+                  <GalleryField
+                    label="Ảnh"
+                    help="Ảnh đầu tiên là ảnh chính trên thẻ sản phẩm."
+                    value={payload.images}
+                    disabled={disabled}
+                    max={20}
+                    onChange={(images) => set({ images })}
+                  />
+                </div>
+              </Card>
+              <Card title="Trang chi tiết sản phẩm">
+                <div className="cms-form-grid">
+                  <Repeater
+                    label="Điểm nổi bật"
+                    help="3–5 dòng ngắn, hiện cạnh giá với dấu ✓."
+                    items={payload.highlights}
+                    disabled={disabled}
+                    max={8}
+                    addLabel="Thêm điểm nổi bật"
+                    create={() => ({ text: "" })}
+                    title={(h: { text: string }) => h.text}
+                    onChange={(highlights) => set({ highlights })}
+                    render={(h: { text: string }, up) => (
+                      <Field label="Nội dung" wide>
+                        <TextLine
+                          maxLength={200}
+                          value={h.text}
+                          onChange={(e) => up({ text: e.target.value })}
+                        />
+                      </Field>
+                    )}
+                  />
+                  <RichText
+                    label="Giới thiệu sản phẩm"
+                    help="Chữ, ảnh, video YouTube. Hiện ở mục “Giới thiệu” trên trang chi tiết."
+                    initial={payload.body}
+                    disabled={disabled}
+                    onChange={(body) => set({ body })}
+                  />
+                  <Repeater
+                    label="Thông số kỹ thuật"
+                    help="Bật “Hiện dưới ảnh” cho tối đa 4 thông số chính; sản phẩm không bật thông số nào thì dải này không hiện."
+                    items={payload.specs}
+                    disabled={disabled}
+                    max={40}
+                    addLabel="Thêm thông số"
+                    create={(): Spec => ({ label: "", value: "" })}
+                    title={(x: Spec) =>
+                      (x.key ? "★ " : "") +
+                      [x.label, x.value].filter(Boolean).join(": ")
+                    }
+                    onChange={(specs) => set({ specs })}
+                    render={(x: Spec, up) => (
+                      <>
+                        <Field label="Hiện dưới ảnh sản phẩm" wide>
+                          <Switch
+                            label="Thông số chính"
+                            checked={!!x.key}
+                            disabled={
+                              disabled ||
+                              (!x.key &&
+                                ((payload.specs || []) as Spec[]).filter(
+                                  (s) => s.key,
+                                ).length >= 4)
+                            }
+                            onChange={(v) => up({ key: v || undefined })}
+                          />
+                        </Field>
+                        <Field label="Icon" help="Hiện cạnh thông số dưới ảnh.">
+                          <Select
+                            value={x.icon || ""}
+                            disabled={disabled}
+                            onChange={(e) =>
+                              up({
+                                icon: (e.target.value || undefined) as Spec["icon"],
+                              })
+                            }
+                          >
+                            <option value="">Không có icon</option>
+                            {specIcons.map(([v, l]) => (
+                              <option key={v} value={v}>
+                                {l}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+                        <Field label="Tên thông số" help="Ví dụ: Độ phân giải">
+                          <Input
+                            maxLength={80}
+                            value={x.label}
+                            onChange={(e) => up({ label: e.target.value })}
+                          />
+                        </Field>
+                        <Field
+                          label="Giá trị"
+                          help="Ví dụ: 4K 3840×2160. Thông số chính nên ngắn, ví dụ: 4K"
+                        >
+                          <Input
+                            maxLength={200}
+                            value={x.value}
+                            onChange={(e) => up({ value: e.target.value })}
+                          />
+                        </Field>
+                      </>
+                    )}
+                  />
+                  <Repeater
+                    label="Trong hộp có gì"
+                    help="Không bắt buộc. Để trống thì khối này không hiện."
+                    items={payload.inBox}
+                    disabled={disabled}
+                    max={20}
+                    addLabel="Thêm món"
+                    create={() => ({ title: "", image: null })}
+                    title={(x: { title: string; image?: ImageValue | null }) =>
+                      x.title
+                    }
+                    onChange={(inBox) => set({ inBox })}
+                    render={(
+                      x: { title: string; image?: ImageValue | null },
+                      up,
+                    ) => (
+                      <>
+                        <Field label="Tên món" wide>
+                          <Input
+                            maxLength={120}
+                            value={x.title}
+                            onChange={(e) => up({ title: e.target.value })}
+                          />
+                        </Field>
+                        <ImageField
+                          label="Ảnh"
+                          value={x.image}
+                          onChange={(image) => up({ image })}
+                        />
+                      </>
+                    )}
+                  />
+                  <Repeater
+                    label="Câu hỏi thường gặp"
+                    help="Không bắt buộc. Để trống thì khối này không hiện."
+                    items={payload.faq}
+                    disabled={disabled}
+                    max={40}
+                    addLabel="Thêm câu hỏi"
+                    create={() => ({ question: "", answer: "" })}
+                    title={(x: { question: string; answer: string }) => x.question}
+                    onChange={(faq) => set({ faq })}
+                    render={(x: { question: string; answer: string }, up) => (
+                      <>
+                        <Field label="Câu hỏi" wide>
+                          <TextLine
+                            maxLength={300}
+                            value={x.question}
+                            onChange={(e) => up({ question: e.target.value })}
+                          />
+                        </Field>
+                        <Field label="Trả lời" wide>
+                          <Textarea
+                            maxLength={3000}
+                            value={x.answer}
+                            onChange={(e) => up({ answer: e.target.value })}
+                          />
+                        </Field>
+                      </>
+                    )}
+                  />
+                </div>
+                </Card>
+              </>
+            )}
+            {tab === "seo" && (
+              <Card title="SEO sản phẩm">
+                <div className="cms-form-grid">
+                  <SeoFields
+                    value={payload}
+                    set={set}
+                    disabled={disabled}
+                    path={"/phu-kien/" + key}
+                    defaultTitle={String(payload.name || "")}
+                    defaultDescription={String(payload.description || "")}
+                    checks={checks}
+                    keywordExample="camera hành trình 70mai A810"
+                    imageHelp="Để trống sẽ dùng ảnh đầu tiên của sản phẩm. Hệ thống tự tạo bản 1200×630."
+                    autoSchema="cửa hàng, sản phẩm, giá, thương hiệu, đường dẫn trang, hỏi đáp"
+                    checklistHelp="Chỉ là gợi ý, không chặn việc lưu. Các mục về ảnh, giá, điểm nổi bật, thông số, FAQ sửa ở tab Sản phẩm."
+                  />
+                </div>
+              </Card>
+            )}
+          </>
+        );
+      }}
     />
   );
 }

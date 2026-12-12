@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultSeoTitle, openingHours, seoChecks } from "../src/lib/service-seo.ts";
+import {
+  defaultSeoTitle,
+  openingHours,
+  productSeoChecks,
+  seoChecks,
+} from "../src/lib/service-seo.ts";
 
 test("default title carries the year", () => {
   assert.equal(defaultSeoTitle("Phủ ceramic", 2026), "Phủ ceramic – Bảng giá 2026");
@@ -67,4 +72,51 @@ test("extra JSON-LD: script wrapper stripped, @type required, context added", as
   assert.ok(parseJsonLd('[{"@type":"A"},{"name":"no type"}]').error);
   assert.ok(parseJsonLd("[]").error);
   assert.ok(parseJsonLd('"text"').error);
+});
+
+test("product seo checks: keyword, photos, price and detail blocks", () => {
+  const ok = (list: { ok: boolean; text: string }[], text: string) =>
+    list.find((c) => c.text.startsWith(text))?.ok;
+  const base = {
+    keyword: "camera hanh trinh 70mai",
+    title: "Camera hành trình 70mai A810 4K chính hãng | DPAuto",
+    description:
+      "Camera hành trình 70mai A810 quay 4K, GPS, xem qua app; lắp tận nơi và bảo hành chính hãng tại DPAuto.",
+    slug: "camera-hanh-trinh-70mai-a810",
+    body: {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Camera hành trình 70mai A810 " },
+            { type: "text", text: "lắp đặt", marks: [{ type: "link", attrs: { href: "/dich-vu/lap-camera" } }] },
+          ],
+        },
+        { type: "image", attrs: { alt: "" } },
+      ],
+    },
+    photoCount: 3,
+    hasPrice: true,
+    hasBrand: true,
+    hasCategory: true,
+    highlightCount: 3,
+    specCount: 2,
+    faqCount: 0,
+  };
+  const checks = productSeoChecks(base);
+  assert.equal(ok(checks, "Từ khoá có trong tiêu đề"), true);
+  assert.equal(ok(checks, "Từ khoá có trong đường dẫn"), true);
+  assert.equal(ok(checks, "Từ khoá có trong phần Giới thiệu"), true);
+  assert.equal(ok(checks, "Giới thiệu có link"), true);
+  assert.equal(ok(checks, "3 ảnh sản phẩm"), true);
+  assert.equal(ok(checks, "1 / 1 ảnh trong Giới thiệu"), false);
+  assert.equal(ok(checks, "Có giá bán"), true);
+  assert.equal(ok(checks, "2 thông số"), false);
+  assert.equal(ok(checks, "0 câu hỏi"), false);
+  const bare = productSeoChecks({ ...base, keyword: "", body: undefined, hasPrice: false, hasBrand: false });
+  assert.equal(ok(bare, "Chưa nhập từ khoá"), false);
+  assert.equal(ok(bare, "Có giá bán"), false);
+  assert.equal(ok(bare, "Đã chọn thương hiệu"), false);
+  assert.equal(bare.some((c) => c.text.includes("ảnh trong Giới thiệu")), false);
 });
