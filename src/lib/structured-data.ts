@@ -191,6 +191,48 @@ export function productJsonLd(
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
+/** News article: the post (date, author, cover) and its breadcrumb. */
+export function articleJsonLd(a: {
+  slug: string;
+  title: string;
+  description: string;
+  /** Shown date "dd/mm/yyyy"; a scheduled post's publishAt (ISO) wins. */
+  date: string;
+  publishAt?: string;
+  image?: SiteImage;
+  author?: string;
+}) {
+  const path = "/tin-tuc/" + a.slug,
+    url = origin() + path,
+    d = a.date.match(/^(\d{2})\/(\d{2})\/(\d{4})$/),
+    published = a.publishAt || (d ? `${d[3]}-${d[2]}-${d[1]}` : undefined);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        "@id": url + "#article",
+        headline: a.title,
+        description: a.description,
+        url,
+        mainEntityOfPage: url,
+        ...(a.image ? { image: imageUrl(a.image) } : {}),
+        ...(published ? { datePublished: published } : {}),
+        author: a.author
+          ? { "@type": "Person", name: a.author }
+          : { "@id": businessId() },
+        publisher: { "@id": businessId() },
+        inLanguage: "vi",
+      },
+      crumbs([
+        ["Trang chủ", "/"],
+        ["Tin tức", "/tin-tuc"],
+        [a.title, path],
+      ]),
+    ],
+  };
+}
+
 const crumbs = (list: [string, string][]) => ({
   "@type": "BreadcrumbList",
   itemListElement: list.map(([name, path], i) => ({

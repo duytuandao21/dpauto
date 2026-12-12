@@ -42,6 +42,7 @@ const fixed: [string, string][] = [
   ["/", "Trang chủ"],
   ["/services", "Dịch vụ"],
   ["/phu-kien", "Phụ kiện"],
+  ["/khuyen-mai", "Khuyến mãi"],
   ["/our-work", "Thành quả"],
   ["/news", "Tin tức"],
   ["/about", "Giới thiệu"],
@@ -177,18 +178,14 @@ type SeoRow = {
   path: string;
   label: string;
   doc?: DocSummary;
-  /** Service or product key: its SEO lives in that editor's "SEO" tab. */
-  service: string | null;
-  product?: string;
+  /** Services, products and articles keep their SEO in their own editor (tab "SEO"). */
+  edit?: string;
+  badge?: string;
   title?: string;
   issues: string[];
 };
 const editHref = (r: SeoRow) =>
-  r.product
-    ? `/admin/phu-kien/${r.product}?tab=seo`
-    : r.service
-      ? `/admin/dich-vu/${r.service}?tab=seo`
-      : `/admin/seo?path=${encodeURIComponent(r.path)}`;
+  r.edit || `/admin/seo?path=${encodeURIComponent(r.path)}`;
 
 export function SeoPage() {
   const path = useSearchParams().get("path");
@@ -217,7 +214,8 @@ export function SeoPage() {
           path: p,
           label,
           doc,
-          service: key,
+          edit: `/admin/dich-vu/${key}?tab=seo`,
+          badge: "Trong dịch vụ",
           title: s?.seoTitle,
           issues: score(
             (s?.seoTitle || defaultSeoTitle(name)) + " | DPAuto",
@@ -225,11 +223,29 @@ export function SeoPage() {
           ),
         };
       }
+      const article = p.startsWith("/news/") ? p.slice(6) : null;
+      if (article) {
+        const s = news.data.find((d) => d.key === article)?.summary;
+        const name = label.replace(/^Tin: /, "");
+        // Until the article has its own SEO, the old setting from this page still applies.
+        const title = s?.seoTitle || doc?.title;
+        return {
+          path: p,
+          label,
+          doc,
+          edit: `/admin/tin-tuc/${article}?tab=seo`,
+          badge: "Trong bài viết",
+          title,
+          issues: score(
+            (title || name) + " | DPAuto",
+            s?.seoDescription || doc?.summary?.description || s?.description,
+          ),
+        };
+      }
       return {
         path: p,
         label,
         doc,
-        service: null,
         title: doc?.title,
         issues: doc ? score(doc.title, doc.summary?.description) : [],
       };
@@ -247,8 +263,8 @@ export function SeoPage() {
         path: "/phu-kien/" + key,
         label: `Phụ kiện: ${name}`,
         doc: docs.data.find((d) => d.key === "/phu-kien/" + key),
-        service: null,
-        product: key,
+        edit: `/admin/phu-kien/${key}?tab=seo`,
+        badge: "Trong sản phẩm",
         title: s?.seoTitle,
         issues: score(
           (s?.seoTitle || name) + " | DPAuto",
@@ -263,7 +279,7 @@ export function SeoPage() {
     (r) => !q || `${r.path} ${r.label}`.toLowerCase().includes(q.toLowerCase()),
   );
   const custom = rows.filter((r) =>
-    r.service || r.product ? r.title : r.doc?.publishedRevisionId,
+    r.edit ? r.title : r.doc?.publishedRevisionId,
   ).length;
   return (
     <>
@@ -333,12 +349,12 @@ export function SeoPage() {
                       <td>
                         {r.title || (
                           <span className="cms-help">
-                            {r.service || r.product ? "Tự động" : "Mặc định"}
+                            {r.edit ? "Tự động" : "Mặc định"}
                           </span>
                         )}
                       </td>
                       <td>
-                        {!r.doc && !r.service && !r.product ? (
+                        {!r.doc && !r.edit ? (
                           <span className="cms-help">—</span>
                         ) : r.issues.length ? (
                           <Badge tone="warn">{r.issues[0]}</Badge>
@@ -347,10 +363,8 @@ export function SeoPage() {
                         )}
                       </td>
                       <td>
-                        {r.service ? (
-                          <Badge tone="info">Trong dịch vụ</Badge>
-                        ) : r.product ? (
-                          <Badge tone="info">Trong sản phẩm</Badge>
+                        {r.badge ? (
+                          <Badge tone="info">{r.badge}</Badge>
                         ) : (
                           <Badge tone={r.doc ? statusLabel[st].tone : "neutral"}>
                             {r.doc ? statusLabel[st].text : "Mặc định"}

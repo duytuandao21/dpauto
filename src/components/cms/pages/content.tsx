@@ -555,6 +555,22 @@ const toLocal = (iso?: string) => {
 };
 export function NewsEditor({ slug }: { slug: string | null }) {
   const d = find(defaultArticles, slug);
+  const [tab, setTab] = useState<"post" | "seo">(
+    useSearchParams().get("tab") === "seo" ? "seo" : "post",
+  );
+  // SEO set earlier on the SEO page; offered for copying until this article has its own.
+  const [oldSeo, setOldSeo] = useState<Payload | null>(null);
+  useEffect(() => {
+    if (!slug) return;
+    findDocument("SEO", "/news/" + slug)
+      .then((doc) =>
+        setOldSeo(
+          doc?.revisions.find((r) => r.id === doc.publishedRevisionId)
+            ?.payload || null,
+        ),
+      )
+      .catch(() => setOldSeo(null));
+  }, [slug]);
   return (
     <DocumentEditor
       kind="NEWS"
@@ -566,94 +582,168 @@ export function NewsEditor({ slug }: { slug: string | null }) {
       defaults={d?.payload || null}
       defaultHtml={d?.html}
       previewPath={(k) => `/tin-tuc/${k}`}
-      render={({ payload, set, disabled, defaultHtml }) => (
-        <>
-          <Card title="Thông tin bài viết">
-            <div className="cms-form-grid">
-              <Field label="Tiêu đề" wide>
-                <TextLine
-                  required
-                  maxLength={180}
-                  disabled={disabled}
-                  value={payload.title || ""}
-                  onChange={(e) => set({ title: e.target.value })}
-                />
-              </Field>
-              <Field
-                label="Mô tả ngắn"
-                help="Hiện trên thẻ bài viết và kết quả tìm kiếm."
-                wide
-              >
-                <Textarea
-                  maxLength={1000}
-                  disabled={disabled}
-                  value={payload.description || ""}
-                  onChange={(e) => set({ description: e.target.value })}
-                />
-              </Field>
-              <Field label="Chuyên mục">
-                <Input
-                  list="cms-news-categories"
-                  maxLength={80}
-                  disabled={disabled}
-                  value={payload.category || ""}
-                  onChange={(e) => set({ category: e.target.value })}
-                />
-                <datalist id="cms-news-categories">
-                  {categories.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
-              </Field>
-              <Field label="Tác giả">
-                <Input
-                  maxLength={120}
-                  disabled={disabled}
-                  value={payload.author || ""}
-                  onChange={(e) => set({ author: e.target.value || undefined })}
-                />
-              </Field>
-              <Field label="Ngày đăng">
-                <Input
-                  type="date"
-                  required
-                  disabled={disabled}
-                  value={payload.date || ""}
-                  onChange={(e) => set({ date: e.target.value })}
-                />
-              </Field>
-              <Field label="Hẹn giờ đăng" help="Để trống để đăng ngay khi lưu.">
-                <Input
-                  type="datetime-local"
-                  disabled={disabled}
-                  value={toLocal(payload.publishAt)}
-                  onChange={(e) =>
-                    set({
-                      publishAt: e.target.value
-                        ? new Date(e.target.value).toISOString()
-                        : undefined,
-                    })
-                  }
-                />
-              </Field>
-              <ImageField
-                label="Ảnh đại diện (bắt buộc)"
-                value={payload.image}
-                disabled={disabled}
-                onChange={(image) => set({ image })}
-              />
-            </div>
-          </Card>
-          <Card title="Nội dung bài viết">
-            <RichText
-              label="Nội dung"
-              initial={payload.body || defaultHtml}
-              disabled={disabled}
-              onChange={(body) => set({ body })}
+      render={({ payload, set, disabled, defaultHtml }) => {
+        const key = slug || slugify(String(payload.title || ""));
+        const checks = seoChecks({
+          keyword: payload.seoKeyword,
+          title: (payload.seoTitle || String(payload.title || "")) + " | DPAuto",
+          description: String(
+            payload.seoDescription || payload.description || "",
+          ),
+          slug: key,
+          body: payload.body,
+        });
+        return (
+          <>
+            <Tabs
+              label="Phần nội dung bài viết"
+              value={tab}
+              onChange={setTab}
+              items={[
+                { value: "post", label: "Bài viết", icon: "newspaper" },
+                {
+                  value: "seo",
+                  label: `SEO (${checks.filter((c) => c.ok).length}/${checks.length})`,
+                  icon: "globe",
+                },
+              ]}
             />
-          </Card>
-        </>
-      )}
+            {tab === "post" && (
+              <>
+                <Card title="Thông tin bài viết">
+                <div className="cms-form-grid">
+                  <Field label="Tiêu đề" wide>
+                    <TextLine
+                      required
+                      maxLength={180}
+                      disabled={disabled}
+                      value={payload.title || ""}
+                      onChange={(e) => set({ title: e.target.value })}
+                    />
+                  </Field>
+                  <Field
+                    label="Mô tả ngắn"
+                    help="Hiện trên thẻ bài viết và kết quả tìm kiếm."
+                    wide
+                  >
+                    <Textarea
+                      maxLength={1000}
+                      disabled={disabled}
+                      value={payload.description || ""}
+                      onChange={(e) => set({ description: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Chuyên mục">
+                    <Input
+                      list="cms-news-categories"
+                      maxLength={80}
+                      disabled={disabled}
+                      value={payload.category || ""}
+                      onChange={(e) => set({ category: e.target.value })}
+                    />
+                    <datalist id="cms-news-categories">
+                      {categories.map((c) => (
+                        <option key={c} value={c} />
+                      ))}
+                    </datalist>
+                  </Field>
+                  <Field label="Tác giả">
+                    <Input
+                      maxLength={120}
+                      disabled={disabled}
+                      value={payload.author || ""}
+                      onChange={(e) => set({ author: e.target.value || undefined })}
+                    />
+                  </Field>
+                  <Field label="Ngày đăng">
+                    <Input
+                      type="date"
+                      required
+                      disabled={disabled}
+                      value={payload.date || ""}
+                      onChange={(e) => set({ date: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Hẹn giờ đăng" help="Để trống để đăng ngay khi lưu.">
+                    <Input
+                      type="datetime-local"
+                      disabled={disabled}
+                      value={toLocal(payload.publishAt)}
+                      onChange={(e) =>
+                        set({
+                          publishAt: e.target.value
+                            ? new Date(e.target.value).toISOString()
+                            : undefined,
+                        })
+                      }
+                    />
+                  </Field>
+                  <ImageField
+                    label="Ảnh đại diện (bắt buộc)"
+                    value={payload.image}
+                    disabled={disabled}
+                    onChange={(image) => set({ image })}
+                  />
+                </div>
+              </Card>
+              <Card title="Nội dung bài viết">
+                <RichText
+                  label="Nội dung"
+                  initial={payload.body || defaultHtml}
+                  disabled={disabled}
+                  onChange={(body) => set({ body })}
+                />
+                </Card>
+              </>
+            )}
+            {tab === "seo" && (
+              <Card title="SEO bài viết">
+                <div className="cms-form-grid">
+                  {oldSeo && !payload.seoTitle && !payload.seoDescription && (
+                    <div className="cms-span-2">
+                      <Alert tone="info">
+                        Bài viết này đang dùng SEO đã nhập ở trang SEO cũ: “
+                        {String(oldSeo.title || "")}”.{" "}
+                        <Button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() =>
+                            set({
+                              seoTitle: oldSeo.title || undefined,
+                              seoDescription: oldSeo.description || undefined,
+                              seoImage: oldSeo.image || undefined,
+                              noindex: oldSeo.noindex || undefined,
+                            })
+                          }
+                        >
+                          Chép vào đây
+                        </Button>
+                      </Alert>
+                    </div>
+                  )}
+                  <SeoFields
+                    value={payload}
+                    set={set}
+                    disabled={disabled}
+                    path={"/tin-tuc/" + key}
+                    defaultTitle={String(payload.title || "")}
+                    defaultDescription={String(payload.description || "")}
+                    checks={checks}
+                    keywordExample="kinh nghiệm bảo dưỡng ô tô"
+                    imageHelp="Để trống sẽ dùng ảnh đại diện của bài. Hệ thống tự tạo bản 1200×630."
+                    autoSchema="cửa hàng, bài viết, ngày đăng, tác giả, đường dẫn trang"
+                    checklistHelp={
+                      payload.body
+                        ? "Chỉ là gợi ý, không chặn việc lưu."
+                        : "Nội dung đang là bài mặc định; sửa và lưu nội dung để kiểm tra phần bài viết."
+                    }
+                  />
+                </div>
+              </Card>
+            )}
+          </>
+        );
+      }}
     />
   );
 }

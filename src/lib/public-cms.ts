@@ -4,6 +4,7 @@ import { image as resolveImage, type Feed } from "./site-content";
 import { PREVIEW_COOKIE } from "./preview";
 import { mergePublishedArticles } from "./cms-content";
 import type { Metadata } from "next";
+import { localPath } from "./public-paths";
 import { articles as seedArticles, type Article } from "./content";
 import { homeArticles } from "./home-vi";
 import { cmsImageSrc, type PublicDocument, type CmsPayload } from "./api/cms";
@@ -101,7 +102,9 @@ export async function publicMetadata(
       content.find((d) => d.kind === "SEO" && d.key === path && !d.withdrawn) ||
       page,
     p = d?.payload;
-  if (!p) return fallback;
+  // Canonical = the public URL without query (filters, tracking); pages with their own set it after.
+  const canonical = { alternates: { canonical: localPath(path) } };
+  if (!p) return { ...canonical, ...fallback };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const value = (p as any).image?.src
     ? resolveImage((p as any).image, feed.assets)
@@ -110,6 +113,7 @@ export async function publicMetadata(
     ? { src: value.media?.og || value.src, alt: value.alt }
     : cmsImage(p);
   return {
+    ...canonical,
     ...fallback,
     title: p.title,
     description: p.description,

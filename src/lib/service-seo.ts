@@ -51,8 +51,9 @@ export function seoChecks(input: {
   description: string;
   slug: string;
   body?: Node;
-  faqCount: number;
-  hasBanner: boolean;
+  /** Left out for pages without these blocks (news articles). */
+  faqCount?: number;
+  hasBanner?: boolean;
 }): SeoCheck[] {
   const o = outline(input.body);
   const words = o.all.split(/\s+/).filter(Boolean).length;
@@ -88,8 +89,10 @@ export function seoChecks(input: {
     ok: o.links.some((h) => h.startsWith("/") || h.startsWith("#")),
     text: "Có link sang trang khác trong website",
   });
-  checks.push({ ok: input.faqCount >= 3, text: `${input.faqCount} câu hỏi FAQ (nên từ 3)` });
-  checks.push({ ok: input.hasBanner, text: "Có ảnh banner riêng" });
+  if (input.faqCount !== undefined)
+    checks.push({ ok: input.faqCount >= 3, text: `${input.faqCount} câu hỏi FAQ (nên từ 3)` });
+  if (input.hasBanner !== undefined)
+    checks.push({ ok: input.hasBanner, text: "Có ảnh banner riêng" });
   return checks;
 }
 

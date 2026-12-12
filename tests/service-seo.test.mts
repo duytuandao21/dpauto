@@ -120,3 +120,12 @@ test("product seo checks: keyword, photos, price and detail blocks", () => {
   assert.equal(ok(bare, "Đã chọn thương hiệu"), false);
   assert.equal(bare.some((c) => c.text.includes("ảnh trong Giới thiệu")), false);
 });
+
+test("seo checks: articles leave out the FAQ and banner checks", () => {
+  const base = { keyword: "", title: "Tiêu đề", description: "", slug: "bai-viet" };
+  const article = seoChecks(base).map((c) => c.text);
+  assert.equal(article.some((t) => t.includes("FAQ") || t.includes("banner")), false);
+  const service = seoChecks({ ...base, faqCount: 0, hasBanner: false }).map((c) => c.text);
+  assert.ok(service.includes("0 câu hỏi FAQ (nên từ 3)"));
+  assert.ok(service.includes("Có ảnh banner riêng"));
+});

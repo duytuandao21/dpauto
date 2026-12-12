@@ -9,9 +9,20 @@ import { WorkFinalCTA } from "@/components/sections/our-work-motion";
 import { Photo } from "@/components/ui/photo";
 import {
   publicArticles,
+  publicFeed,
   publicMetadata,
   publicContent,
 } from "@/lib/public-cms";
+import { image } from "@/lib/site-content";
+import { parseJsonLd } from "@/lib/service-seo";
+import { articleJsonLd } from "@/lib/structured-data";
+import { JsonLd } from "@/components/seo/json-ld";
+
+/** Published payload of a CMS article (absent for built-in articles never edited). */
+const articlePayload = async (slug: string) =>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (await publicContent()).find((d) => d.kind === "NEWS" && d.key === slug)
+    ?.payload as any;
 
 // Articles come from the CMS on every request (revalidate: 0); a static shell
 // with an empty param list fails at runtime with "static to dynamic".
@@ -23,14 +34,33 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const article = (await publicArticles()).find((a) => a.slug === slug);
-  const noindex = (await publicContent()).find(
-    (d) => d.kind === "NEWS" && d.key === slug,
-  )?.payload?.noindex;
-  return publicMetadata("/news/" + slug, {
+  const p = await articlePayload(slug);
+  // SEO saved in the article wins; older settings from the SEO page ("/news/<slug>") come next.
+  const base = await publicMetadata("/news/" + slug, {
     title: article?.title,
     description: article?.description,
-    ...(noindex ? { robots: { index: false, follow: true } } : {}),
+    ...(p?.noindex ? { robots: { index: false, follow: true } } : {}),
   });
+  if (!article) return base;
+  const title = p?.seoTitle || base.title,
+    description = p?.seoDescription || base.description;
+  const share =
+    (p?.seoImage && image(p.seoImage, (await publicFeed()).assets)) ||
+    (base.openGraph?.images ? undefined : article.image);
+  return {
+    ...base,
+    title,
+    description,
+    openGraph: {
+      ...base.openGraph,
+      type: "article",
+      title: title as string,
+      description: description || undefined,
+      url: "/tin-tuc/" + slug,
+      ...(share ? { images: [share.media?.og || share.src] } : {}),
+    },
+    alternates: { canonical: "/tin-tuc/" + slug },
+  };
 }
 export default async function ArticlePage({
   params,
@@ -41,10 +71,24 @@ export default async function ArticlePage({
   const articles = await publicArticles();
   const article = articles.find((a) => a.slug === slug);
   if (!article) notFound();
+  const p = await articlePayload(slug);
+  // Admin-added blocks go next to the generated ones; invalid text (saved before checks) is skipped.
+  const extra = parseJsonLd(p?.seoSchema || "").blocks || [];
   const { html, toc } = withHeadingIds(richHtml(article.content));
   const hasToc = toc.length > 0;
   return (
     <div className="detail-page article-detail-page">
+      <JsonLd
+        data={articleJsonLd({
+          ...article,
+          description: p?.seoDescription || article.description,
+          publishAt: p?.publishAt,
+          author: p?.author,
+        })}
+      />
+      {extra.map((block: Record<string, unknown>, i: number) => (
+        <JsonLd key={i} data={block} />
+      ))}
       <article className="article-page">
         {/* With headings: article on the left, a sticky table of contents on the right from the title down. */}
         <div className={hasToc ? "article-layout" : undefined}>

@@ -310,6 +310,8 @@ const news = z.strictObject({
   body: rich.optional(),
   author: opt(120),
   publishAt: instant.optional(),
+  /** Search/share overrides; empty = the title, the short description and the cover image. */
+  ...seoFields,
 });
 /** A promotion at /khuyen-mai/<key>; it shows from startDate and moves to "ended" after endDate (Vietnam days). */
 const promotion = z
