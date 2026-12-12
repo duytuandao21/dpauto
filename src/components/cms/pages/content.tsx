@@ -816,7 +816,8 @@ function FeaturedToggle({
       const payload = {
         ...(doc?.revisions[0]?.payload ||
           find(defaultAccessories, row.key)?.payload),
-        featured: featured || undefined,
+        // Stored even when off: built-in products default to featured, so a missing key turns it back on.
+        featured,
       };
       const saved = doc
         ? await api.save(doc.id, doc.version, payload)
@@ -1081,7 +1082,7 @@ export function AccessoryEditor({ slug }: { slug: string | null }) {
                       checked={!!payload.featured}
                       disabled={disabled}
                       onChange={(featured) =>
-                        set({ featured: featured || undefined })
+                        set({ featured })
                       }
                     />
                   </Field>
