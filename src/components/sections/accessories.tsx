@@ -5,7 +5,6 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  accessories,
   accessoryPrice,
   accessorySorts,
   filterAccessories,
@@ -145,8 +144,7 @@ export function AccessoriesSection() {
   );
   const { accessories: list } = useSite();
   if (!section) return null;
-  const items = list.length ? list : accessories;
-  const featured = list.length ? list.filter((p) => p.featured) : [];
+  const featured = list.filter((p) => p.featured);
   return (
     <section className="section accessories-section" id="accessories">
       <div className="container">
@@ -155,7 +153,7 @@ export function AccessoriesSection() {
           description={section.description}
         />
         <ul className="accessories-grid" aria-label="Phụ kiện ô tô tham khảo">
-          {(featured.length ? featured : items).slice(0, 4).map((product) => (
+          {(featured.length ? featured : list).slice(0, 4).map((product) => (
             <li key={product.id}>
               <AccessoryCard product={product} href={"/phu-kien/" + product.id} />
             </li>
@@ -182,7 +180,7 @@ export function AccessoriesCatalog({
   const page =
     useSection("phu-kien", pageDefaults["phu-kien"]) ||
     pageDefaults["phu-kien"];
-  const items: CatalogItem[] = list.length ? list : [...accessories];
+  const items: CatalogItem[] = list;
   // Brands and categories come from the admin catalogue (built-in list until it is saved).
   const categories = catalog.categories.map((c) => c.name);
   const [brand, setBrand] = useState(""),

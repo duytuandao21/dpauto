@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { accessories as builtIn } from "@/lib/accessories";
 import { AccessoryDetail } from "@/components/pages/accessory-detail";
 import {
   AccessoryCategory,
@@ -18,10 +17,6 @@ import { productJsonLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 
 // /phu-kien/<slug> is a category page or a product (categories first; the CMS keeps the two apart).
-// Products added in the CMS have no built-in page, so unknown slugs are resolved per request.
-export function generateStaticParams() {
-  return builtIn.map((a) => ({ slug: a.id }));
-}
 export async function generateMetadata({
   params,
 }: {

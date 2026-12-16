@@ -1,40 +1,42 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  accessories,
-  accessoryBrands,
-  filterAccessories,
-  searchText,
-} from "../src/lib/accessories.ts";
+import { filterAccessories, searchText } from "../src/lib/accessories.ts";
+
+const item = (id: string, name: string, brand: string, category: string) => ({
+  id,
+  name,
+  brand,
+  category,
+  description: "",
+  image: "",
+});
+const items = [
+  item("a", "70mai A900 Ultra", "70mai", "Camera hành trình"),
+  item("b", "Zestech C500", "Zestech", "Màn hình Android"),
+  item("c", "Zestech TPMS", "Zestech", "Cảm biến áp suất lốp"),
+];
 
 test("accessory search ignores Vietnamese accents and case", () => {
   assert.equal(searchText("  Cảm Biến ÁP SUẤT  "), "cam bien ap suat");
   assert.equal(searchText("Đèn"), "den");
-  assert.equal(filterAccessories({ query: "camera hanh trinh" }).length, 7);
+  assert.equal(filterAccessories({ query: "camera hanh trinh", items }).length, 1);
 });
 
 test("brand, category and search combine; sorting never drops items", () => {
-  const zestech = filterAccessories({ brand: "Zestech" });
   assert.deepEqual(
-    zestech.map((p) => p.id),
-    ["zestech-c500", "zestech-dx165", "zestech-tpms"],
+    filterAccessories({ brand: "Zestech", items }).map((p) => p.id),
+    ["b", "c"],
   );
   assert.equal(
-    filterAccessories({ brand: "ICAR", category: "Android Box" }).length,
-    3,
+    filterAccessories({ brand: "Zestech", category: "Màn hình Android", items }).length,
+    1,
   );
-  assert.equal(filterAccessories({ brand: "VietMap", query: "m2" }).length, 1);
-  const az = filterAccessories({ sort: "name-asc" });
-  assert.equal(az.length, accessories.length);
-  assert.equal(az[0].name, "70mai A810");
+  assert.equal(filterAccessories({ brand: "Zestech", query: "tpms", items }).length, 1);
+  const az = filterAccessories({ sort: "name-asc", items: [...items] });
+  assert.equal(az.length, items.length);
+  assert.equal(az[0].name, "70mai A900 Ultra");
   assert.equal(
-    filterAccessories({ sort: "name-desc" })[0].name,
+    filterAccessories({ sort: "name-desc", items: [...items] })[0].name,
     az.at(-1)!.name,
   );
-  // Every product's brand has a logo tile.
-  for (const p of accessories)
-    assert.ok(
-      accessoryBrands.some((b) => b.name === p.brand),
-      p.brand,
-    );
 });

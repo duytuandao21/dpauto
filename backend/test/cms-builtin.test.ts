@@ -10,10 +10,6 @@ test("built-in CMS keys match the website seed and the slug rule", () => {
   const site = JSON.parse(
     readFileSync(resolve(__dirname, "../../src/data/site-content.json"), "utf8"),
   );
-  const accessories = readFileSync(
-    resolve(__dirname, "../../src/lib/accessories.ts"),
-    "utf8",
-  );
   assert.deepEqual(
     [...builtInKeys.SERVICE].sort(),
     site.services.map((s: { slug: string }) => s.slug).sort(),
@@ -22,8 +18,6 @@ test("built-in CMS keys match the website seed and the slug rule", () => {
     [...builtInKeys.NEWS].sort(),
     site.articles.map((a: { slug: string }) => a.slug).sort(),
   );
-  for (const key of builtInKeys.ACCESSORY)
-    assert.ok(accessories.includes(`"${key}"`), key);
   for (const keys of Object.values(builtInKeys))
     for (const key of keys) assert.match(key, slug);
 });

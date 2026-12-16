@@ -15,7 +15,6 @@ import {
 import { useSite } from "@/components/site/site-content";
 import { homeServices } from "@/lib/home-vi";
 import {
-  accessories,
   accessoryPrice,
   filterAccessories,
   type CatalogItem,
@@ -28,7 +27,7 @@ export function HomeShortcuts() {
   const listId = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const items: CatalogItem[] = list.length ? list : [...accessories];
+  const items: CatalogItem[] = list;
   const shown = services.length ? services : homeServices;
   const hits =
     query.trim().length >= 2

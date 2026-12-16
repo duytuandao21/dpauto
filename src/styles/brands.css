@@ -71,7 +71,8 @@
   object-fit: cover;
 }
 
-.home-page .brand-logo--yuemi img {
+/* Only the built-in white yuemi.png in the homepage brands strip; /phu-kien also sits in .home-page and uses CMS logos. */
+.home-page .brands-section .brand-logo--yuemi img {
   filter: brightness(0);
   opacity: 0.8;
 }

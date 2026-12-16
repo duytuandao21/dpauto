@@ -12,7 +12,7 @@ export const headerDefaults = () =>
         ? { label: "Khuyến mãi", href: "/khuyen-mai" }
         : { label, href },
   );
-import { accessories, accessoryBrands, catalogId } from "./accessories";
+import { accessoryBrands, catalogId } from "./accessories";
 
 type Img = { src: string; alt: string; assetId?: string };
 const blocksHtml = (blocks: { tag: string; html: string }[]) =>
@@ -74,22 +74,8 @@ export const defaultProjects = projects.map((p, order) => ({
     after: p.after as Img,
   },
 }));
-export const defaultAccessories = accessories.map((a, order) => ({
-  key: a.id,
-  html: "",
-  payload: {
-    order,
-    featured: order < 4,
-    name: a.name,
-    brand: a.brand,
-    category: a.category,
-    price: "price" in a ? (a.price as number) : null,
-    salePrice: null,
-    description: a.description,
-    images: [{ src: a.image, alt: a.name }],
-    source: a.source,
-  },
-}));
+/** Products are added in the admin; the site ships no sample catalogue. */
+export const defaultAccessories: { key: string; html: string; payload: Record<string, unknown> }[] = [];
 /** Built-in brands (logo files in /images/brands) and the categories the sample products use. */
 /** Starter car makes and models for the booking form, until the admin saves a list. */
 export const defaultVehicles = {
@@ -250,7 +236,13 @@ export const defaultCatalog = {
     name: b.name,
     logo: { src: `/images/brands/${b.file}.png`, alt: b.name },
   })),
-  categories: [...new Set(accessories.map((a) => a.category))].map((name) => ({
+  categories: [
+    "Camera hành trình",
+    "Màn hình Android",
+    "Cảm biến áp suất lốp",
+    "Android Box",
+    "Cảnh báo tốc độ",
+  ].map((name) => ({
     id: catalogId(name),
     name,
   })),
