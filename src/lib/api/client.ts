@@ -33,6 +33,7 @@ const codeMessages: Record<string, string> = {
   NOT_FOUND: "Không tìm thấy dữ liệu, có thể lịch đã được người khác nhận.",
   VALIDATION_FAILED: "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại.",
   RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.",
+  CAPTCHA_FAILED: "Chưa xác minh được bạn không phải máy. Vui lòng thử lại.",
 };
 let csrf = "";
 const pending = new Map<string, { key: string; body: unknown }>();
@@ -142,6 +143,7 @@ export async function command<T>(
   body?: unknown,
   method = "POST",
   key?: string,
+  headers?: Record<string, string>,
 ) {
   if (path.startsWith("admin/") && !csrf) await request("admin/auth/csrf");
   const auth = path.startsWith("admin/auth/");
@@ -179,6 +181,7 @@ export async function command<T>(
         "Content-Type": "application/json",
         "X-CSRF-Token": csrf,
         "Idempotency-Key": key,
+        ...headers,
       },
       body: JSON.stringify(body ?? {}),
     });

@@ -805,8 +805,21 @@ export class Api {
               : 120,
         key === "publicCreate" || key === "vehicleStatus" ? 600 : 60,
       );
-      if (key === "publicCreate")
+      if (key === "publicCreate") {
+        // Header, not body: a retry sends a fresh single-use token under the same idempotency fingerprint.
+        if (this.config.turnstileSecret) {
+          const token = req.headers["x-turnstile-token"];
+          const verdict = typeof token === "string" && token.length <= 2048
+            ? await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+                method: "POST",
+                body: new URLSearchParams({ secret: this.config.turnstileSecret, response: token, remoteip: req.ip }),
+                signal: AbortSignal.timeout(5000),
+              }).then((r) => r.json() as Promise<{ success?: boolean }>).catch(() => null)
+            : null;
+          if (!verdict?.success) fail(403, "CAPTCHA_FAILED");
+        }
         await this.auth.rate("public-contact", input.customer.phone, 3, 1800);
+      }
     } else if (endpoint.write)
       await this.auth.rate("staff-mutation", ctx.actor!.userId, 120, 60);
     const prepared: Row | undefined =

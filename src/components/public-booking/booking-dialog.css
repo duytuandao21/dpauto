@@ -315,6 +315,10 @@
   flex: none;
   cursor: pointer;
 }
+/* Reserve the Turnstile widget height so the review step does not jump when it loads. */
+.pb-turnstile {
+  min-height: 65px;
+}
 .pb-consent > span {
   min-width: 0;
   overflow-wrap: anywhere;

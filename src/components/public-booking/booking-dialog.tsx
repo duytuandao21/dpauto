@@ -45,6 +45,32 @@ const initialCustomer: CustomerFields = {
 };
 const steps = ["Thông tin", "Dịch vụ", "Thời gian", "Xem lại"];
 
+// Cloudflare Turnstile; empty key = widget hidden and the backend check is expected off too.
+const turnstileKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
+type Turnstile = {
+  render(box: HTMLElement, options: Record<string, unknown>): string;
+  reset(id: string): void;
+  remove(id: string): void;
+};
+let turnstileScript: Promise<Turnstile> | null = null;
+function loadTurnstile() {
+  turnstileScript ||= new Promise<Turnstile>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src =
+      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.onload = () =>
+      resolve((window as unknown as { turnstile: Turnstile }).turnstile);
+    script.onerror = () => {
+      turnstileScript = null;
+      script.remove();
+      reject(new Error("turnstile"));
+    };
+    document.head.appendChild(script);
+  });
+  return turnstileScript;
+}
+
 export function BookingLauncher({
   label = "Đặt lịch hẹn",
   className,
@@ -101,6 +127,36 @@ function BookingDialog({
   const [catalogError, setCatalogError] = useState("");
   const [catalogRetry, setCatalogRetry] = useState(0);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileId = useRef("");
+  // Callback ref: the review step mounts after the step animation, so render when the box exists.
+  const turnstileBox = useCallback((box: HTMLDivElement | null) => {
+    if (!box) return;
+    let gone = false,
+      id = "";
+    loadTurnstile().then(
+      (t) => {
+        if (gone) return;
+        id = turnstileId.current = t.render(box, {
+          sitekey: turnstileKey,
+          language: "vi",
+          theme: "light",
+          size: "flexible",
+          callback: setTurnstileToken,
+          "expired-callback": () => setTurnstileToken(""),
+          "error-callback": () => setTurnstileToken(""),
+        });
+      },
+      () =>
+        !gone &&
+        setTimeError("Chưa tải được bước xác minh. Vui lòng tải lại trang."),
+    );
+    return () => {
+      gone = true;
+      setTurnstileToken("");
+      if (id) loadTurnstile().then((t) => t.remove(id));
+    };
+  }, []);
   // Customers pick the services shown on the website; each has a mirrored operations
   // service (synced when the admin publishes it) that bookings are filed under.
   const site = useSite();
@@ -339,6 +395,10 @@ function BookingDialog({
           setTimeError("Vui lòng xác nhận thông tin đặt lịch.");
           return;
         }
+        if (turnstileKey && !turnstileToken) {
+          setTimeError("Vui lòng chờ bước xác minh hoàn tất.");
+          return;
+        }
         setSubmitting(true);
         try {
           const channelToken = new URLSearchParams(window.location.search).get(
@@ -369,12 +429,17 @@ function BookingDialog({
             },
             ...(note.trim() ? { note: note.trim() } : {}),
             ...(channelToken ? { channelToken } : {}),
-          });
+          }, "POST", undefined, turnstileToken ? { "X-Turnstile-Token": turnstileToken } : undefined);
           setBookingCode(created.data?.bookingCode || "");
           setSuccess(true);
           requestAnimationFrame(focusStep);
         } catch (e) {
           setTimeError(e instanceof Error ? e.message : "Chưa thể đặt lịch.");
+          // Tokens are single-use: get a fresh one for the next attempt.
+          if (turnstileId.current) {
+            setTurnstileToken("");
+            loadTurnstile().then((t) => t.reset(turnstileId.current));
+          }
           if (
             e instanceof ApiFailure &&
             [
@@ -708,6 +773,9 @@ function BookingDialog({
                       </span>
                     </label>
                   )}
+                  {apiEnabled && catalog && turnstileKey && (
+                    <div ref={turnstileBox} className="pb-turnstile" />
+                  )}
                   {timeError && (
                     <p className="pb-error" role="alert">
                       {timeError}
@@ -767,7 +835,10 @@ function BookingDialog({
                     (step === 4 &&
                       (!time ||
                         !ready ||
-                        (apiEnabled && (!catalog || !acknowledged))))
+                        (apiEnabled &&
+                          (!catalog ||
+                            !acknowledged ||
+                            (!!turnstileKey && !turnstileToken)))))
                   }
                 >
                   {submitting ? (
