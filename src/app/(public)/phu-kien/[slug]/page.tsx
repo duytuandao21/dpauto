@@ -8,6 +8,7 @@ import {
 import { WorkFinalCTA as FinalCTA } from "@/components/sections/our-work-motion";
 import { publicFeed, publicMetadata } from "@/lib/public-cms";
 import {
+  accessoryCards,
   siteAccessories,
   siteCatalog,
   siteCategoryPage,
@@ -72,6 +73,7 @@ export default async function AccessoryPage({
       <AccessoryCategory
         page={page}
         products={all.filter((p) => p.category === page.name)}
+        cards={accessoryCards(all)}
       />
     );
   const product = all.find((a) => a.id === slug);

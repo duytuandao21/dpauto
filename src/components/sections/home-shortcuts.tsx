@@ -7,6 +7,7 @@ import { Photo } from "@/components/ui/photo";
 import { Button } from "@/components/ui/button";
 import { Icon, serviceIcons } from "@/components/ui/icon";
 import type { SiteImage } from "@/lib/content";
+import type { SiteAccessory } from "@/lib/site-content";
 import {
   bundledServiceIcon,
   defaultAccessoryIcon,
@@ -20,8 +21,8 @@ import {
 } from "@/lib/accessories";
 
 /** Under the hero: accessory search, then service and accessory tiles under three tabs. */
-export function HomeShortcuts() {
-  const { services, accessories: list, catalog } = useSite();
+export function HomeShortcuts({ accessories: list }: { accessories: SiteAccessory[] }) {
+  const { services, catalog } = useSite();
   const router = useRouter();
   const listId = useId();
   const [query, setQuery] = useState("");

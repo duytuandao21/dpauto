@@ -19,7 +19,7 @@ import { sitePromotions } from "@/lib/promotions";
 import { LocationSection } from "@/components/sections/location";
 import { WorkFinalCTA as FinalCTA } from "@/components/sections/our-work-motion";
 import { homeDefaults } from "@/lib/home-defaults";
-import { section as merged } from "@/lib/site-content";
+import { accessoryCards, section as merged, siteAccessories } from "@/lib/site-content";
 import {
   publicFeed,
   publicContent,
@@ -41,7 +41,8 @@ export default async function HomePage() {
     documents.find((d) => d.kind === "PAGE" && d.key === key);
   const feed = await publicFeed(),
     newsSection = merged(feed, "home.news", homeDefaults["home.news"]),
-    faq = merged(feed, "home.faq", homeDefaults["home.faq"]);
+    faq = merged(feed, "home.faq", homeDefaults["home.faq"]),
+    accessories = accessoryCards(siteAccessories(feed));
   const hero = section("home.hero"),
     services = section("home.services"),
     pricing = section("home.pricing"),
@@ -52,7 +53,7 @@ export default async function HomePage() {
         !(hero?.payload as { hidden?: boolean } | null)?.hidden && (
           <Hero copy={hero?.payload} />
         )}
-      <HomeShortcuts />
+      <HomeShortcuts accessories={accessories} />
       <HomeIntro />
       {!services?.withdrawn && (
         <ServicesSection
@@ -61,7 +62,7 @@ export default async function HomePage() {
         />
       )}
       <PromotionsSection list={sitePromotions(feed)} />
-      <AccessoriesSection />
+      <AccessoriesSection accessories={accessories} />
       <ProcessSection />
       {!pricing?.withdrawn && (
         <PricingSection

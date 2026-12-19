@@ -12,6 +12,7 @@ import {
   type CatalogItem,
 } from "@/lib/accessories";
 import { homeDefaults } from "@/lib/home-defaults";
+import type { SiteAccessory } from "@/lib/site-content";
 import { pageDefaults } from "@/lib/page-defaults";
 import { useSection, useSite } from "@/components/site/site-content";
 import { Button } from "@/components/ui/button";
@@ -142,12 +143,11 @@ export function AccessoryCard({
   );
 }
 
-export function AccessoriesSection() {
+export function AccessoriesSection({ accessories: list }: { accessories: SiteAccessory[] }) {
   const section = useSection(
     "home.accessories",
     homeDefaults["home.accessories"],
   );
-  const { accessories: list } = useSite();
   if (!section) return null;
   const featured = list.filter((p) => p.featured);
   return (
@@ -177,11 +177,13 @@ export function AccessoriesSection() {
 
 /** Accessories page, or one category's landing page when `current` is given (list locked to it). */
 export function AccessoriesCatalog({
+  accessories: list,
   current,
 }: {
+  accessories: SiteAccessory[];
   current?: { name: string; heading: string; intro: string };
-} = {}) {
-  const { accessories: list, catalog } = useSite();
+}) {
+  const { catalog } = useSite();
   const page =
     useSection("phu-kien", pageDefaults["phu-kien"]) ||
     pageDefaults["phu-kien"];

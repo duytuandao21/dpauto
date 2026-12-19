@@ -483,6 +483,19 @@ export function siteAccessories(feed: Feed) {
   );
 }
 export type SiteAccessory = ReturnType<typeof siteAccessories>[number];
+/** List/card fields only, for products sent to the browser (cards show the first two photos). */
+export const accessoryCards = (list: SiteAccessory[]): SiteAccessory[] =>
+  list.map((a) => ({
+    ...a,
+    images: a.images.slice(0, 2),
+    bodyHtml: "",
+    highlights: [],
+    specs: [],
+    inBox: [],
+    faq: [],
+    seoImage: undefined,
+    seoSchema: undefined,
+  }));
 /** Section of a page key with its built-in defaults; null when the section is withdrawn or hidden. */
 export function section<T extends Payload>(
   feed: Feed,

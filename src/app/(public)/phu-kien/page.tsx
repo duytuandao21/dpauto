@@ -6,7 +6,7 @@ import { WorkFinalCTA as FinalCTA } from "@/components/sections/our-work-motion"
 import { FAQ } from "@/components/sections/faq";
 import { publicFeed, publicMetadata } from "@/lib/public-cms";
 import { pageDefaults } from "@/lib/page-defaults";
-import { section, siteCatalog } from "@/lib/site-content";
+import { accessoryCards, section, siteAccessories, siteCatalog } from "@/lib/site-content";
 
 export const generateMetadata = (): Promise<Metadata> =>
   publicMetadata("/phu-kien", {
@@ -32,7 +32,7 @@ export default async function AccessoriesPage({
   // Reuses the homepage look: every accessories/section style is scoped to .home-page.
   return (
     <div className="home-page accessories-page" lang="vi">
-      <AccessoriesCatalog />
+      <AccessoriesCatalog accessories={accessoryCards(siteAccessories(feed))} />
       {items.length > 0 && (
         <FAQ items={items} description="" />
       )}

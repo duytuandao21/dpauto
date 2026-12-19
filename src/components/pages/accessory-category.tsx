@@ -40,9 +40,12 @@ export function categoryMetadata(page: SiteCategoryPage): Metadata {
 export function AccessoryCategory({
   page,
   products,
+  cards,
 }: {
   page: SiteCategoryPage;
   products: SiteAccessory[];
+  /** Every product (list fields only): the catalogue counts other categories too. */
+  cards: SiteAccessory[];
 }) {
   // Admin-added blocks go next to the generated ones; invalid text (saved before checks) is skipped.
   const extra = parseJsonLd(page.seoSchema || "").blocks || [];
@@ -60,7 +63,7 @@ export function AccessoryCategory({
         </section>
       )}
       {/* Keyed so moving between categories starts from fresh filters. */}
-      <AccessoriesCatalog key={page.slug} current={{ name: page.name, heading: page.heading, intro: page.intro }} />
+      <AccessoriesCatalog key={page.slug} accessories={cards} current={{ name: page.name, heading: page.heading, intro: page.intro }} />
       {page.html && (
         <section className="section category-article" id="gioi-thieu">
           {/* As wide as the product list; long articles start collapsed like the product page. */}

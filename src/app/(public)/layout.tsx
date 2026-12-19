@@ -12,7 +12,7 @@ import { publicFeed } from "@/lib/public-cms";
 import { businessJsonLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
-  siteAccessories,
+  type Feed,
   siteCatalog,
   siteVehicles,
   siteNavigation,
@@ -20,6 +20,15 @@ import {
   siteServices,
   siteSettings,
 } from "@/lib/site-content";
+
+function pageAssets(feed: Feed): Feed["assets"] {
+  const ids = JSON.stringify(
+    feed.items.filter((d) => d.kind === "PAGE" && !d.withdrawn).map((d) => d.payload),
+  ).matchAll(/"assetId":"([^"]+)"/g);
+  return Object.fromEntries(
+    [...ids].flatMap(([, id]) => (feed.assets[id] ? [[id, feed.assets[id]]] : [])),
+  );
+}
 
 async function siteData(): Promise<SiteData> {
   // Without the CMS this throws and app/error.tsx shows the maintenance page.
@@ -45,11 +54,11 @@ async function siteData(): Promise<SiteData> {
         upgrade,
       }),
     ),
-    accessories: siteAccessories(feed),
     catalog: siteCatalog(feed),
     vehicles: siteVehicles(feed),
     projects: siteProjects(feed),
-    assets: feed.assets,
+    // Every page ships this to the browser: only the media that PAGE payloads point to (useImage).
+    assets: pageAssets(feed),
     preview: feed.preview,
     renderedAt: Date.now(),
   };

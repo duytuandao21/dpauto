@@ -24,7 +24,6 @@ import {
   siteVehicles,
   type Payload,
   type SiteCatalog,
-  type SiteAccessory,
   type SiteProject,
   type siteNavigation,
   type siteSettings,
@@ -50,7 +49,6 @@ export type SiteData = {
     /** Homepage tab: Nâng cấp & bảo vệ (true) or Bảo dưỡng & sửa chữa. */
     upgrade?: boolean;
   }[];
-  accessories: SiteAccessory[];
   catalog: SiteCatalog;
   vehicles: ReturnType<typeof siteVehicles>;
   projects: SiteProject[];
@@ -69,7 +67,6 @@ const fallback: SiteData = {
   navigation: { ...defaultNavigation, custom: false },
   pages: {},
   services: [],
-  accessories: [],
   catalog: siteCatalog({ items: [], assets: {} }),
   vehicles: siteVehicles({ items: [], assets: {} }),
   projects: [],
