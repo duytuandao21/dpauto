@@ -5,10 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { services, site as staticSite, type SiteImage } from "@/lib/content";
+import { site as staticSite, type SiteImage } from "@/lib/content";
 import { defaultAccessoryIcon } from "@/lib/service-icons";
 import { useSite } from "@/components/site/site-content";
-import { homeNavigation, homeServices } from "@/lib/home-vi";
+import { homeNavigation } from "@/lib/home-vi";
 import { HeaderButton } from "./header-button";
 import { Photo } from "@/components/ui/photo";
 import { SiteLogo } from "./site-logo";
@@ -31,11 +31,7 @@ export function Header() {
   const site = content.settings.custom ? content.settings : staticSite;
   const { navigation: menu, services: cmsServices } = content;
   const links = headerLinks(menu);
-  const menuServices = cmsServices.length
-    ? cmsServices
-    : vietnamese
-      ? homeServices
-      : services;
+  const menuServices = cmsServices;
   const [mobile, setMobile] = useState(false);
   // Desktop menus that open on hover: services and accessory categories.
   const [dropdown, setDropdown] = useState<Dropdown | null>(null);

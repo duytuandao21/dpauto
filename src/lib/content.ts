@@ -1,13 +1,19 @@
 import content from "@/data/site-content.json";
 import type { CmsAsset } from "./api/cms";
 
-export const { services, articles, projects, home, about, legal, banners } =
-  content;
-export type Service = (typeof services)[number];
-export type Article = (typeof articles)[number];
+export const { about, legal, banners } = content;
 /** media: CMS image with pre-sized AVIF/WebP variants; Photo then serves a responsive picture. */
 export type SiteImage = { src: string; alt: string; media?: CmsAsset };
 export type ContentBlock = { tag: string; text: string; html: string };
+export type Article = {
+  slug: string;
+  title: string;
+  category: string;
+  date: string;
+  description: string;
+  image: SiteImage;
+  content: ContentBlock[];
+};
 export const site = {
   name: "DPAuto",
   phone: "0772 584 279",

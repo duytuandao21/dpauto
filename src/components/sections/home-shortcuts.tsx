@@ -13,22 +13,27 @@ import {
   defaultServiceIcon,
 } from "@/lib/service-icons";
 import { useSite } from "@/components/site/site-content";
-import { homeServices } from "@/lib/home-vi";
 import {
   accessoryPrice,
   filterAccessories,
   type CatalogItem,
 } from "@/lib/accessories";
 
-/** Under the hero: accessory search, one tile per service, accessory category links. */
-export function HomeShortcuts() {
+// shortcut: demo grouping by title words; replace with the admin's per-service group once approved.
+const isUpgrade = (title: string) => /decal|ppf|phim|ceramic|nâng cấp|phụ kiện/i.test(title);
+
+/**
+ * Under the hero: accessory search, one tile per service, accessory category links.
+ * `groups` (demo): "split" = repair | upgrade side by side; "rows" = one compact row each.
+ */
+export function HomeShortcuts({ groups }: { groups?: "split" | "rows" } = {}) {
   const { services, accessories: list, catalog } = useSite();
   const router = useRouter();
   const listId = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const items: CatalogItem[] = list;
-  const shown = services.length ? services : homeServices;
+  const shown = services;
   const hits =
     query.trim().length >= 2
       ? filterAccessories({ query, items }).slice(0, 5)
@@ -47,7 +52,9 @@ export function HomeShortcuts() {
   return (
     <section className="home-shortcuts" aria-label="Lối tắt">
       <div className="container">
-        <div className="home-shortcuts-card">
+        <div
+          className={`home-shortcuts-card${groups ? " home-shortcuts-card--compact" : ""}`}
+        >
           <form
             className="home-shortcuts-search"
             role="search"
@@ -113,24 +120,39 @@ export function HomeShortcuts() {
             )}
           </form>
 
-          <div className="home-shortcuts-group">
-            <div className="home-shortcuts-head">
-              <h2>Dịch vụ</h2>
-              <Link href="/dich-vu">Xem tất cả</Link>
-            </div>
-            <ul className="home-shortcuts-tiles" style={columns}>
-              {shown.map((s) => (
-                <ShortcutTile
-                  key={s.slug}
-                  href={"/dich-vu/" + s.slug}
-                  title={s.title}
-                  image={"shortcutImage" in s ? s.shortcutImage : undefined}
-                  icon={"icon" in s ? s.icon : undefined}
-                  fallback={bundledServiceIcon(s.slug) || defaultServiceIcon}
-                />
-              ))}
-            </ul>
-          </div>
+          {(() => {
+            const sets: [string, typeof shown][] = groups
+              ? [
+                  ["Dịch vụ sửa chữa", shown.filter((s) => !isUpgrade(s.title))],
+                  ["Dịch vụ nâng cấp", shown.filter((s) => isUpgrade(s.title))],
+                ]
+              : [["Dịch vụ", shown]];
+            // Split halves share one column count so both rows of tiles are the same size.
+            const half = {
+              "--shortcut-columns": Math.max(...sets.map(([, l]) => l.length)),
+            } as React.CSSProperties;
+            const rows = sets.map(([title, items]) => (
+              <div className="home-shortcuts-group" key={title}>
+                <div className="home-shortcuts-head">
+                  <h2>{title}</h2>
+                  <Link href="/dich-vu">Xem tất cả</Link>
+                </div>
+                <ul className="home-shortcuts-tiles" style={groups === "split" ? half : columns}>
+                  {items.map((s) => (
+                    <ShortcutTile
+                      key={s.slug}
+                      href={"/dich-vu/" + s.slug}
+                      title={s.title}
+                      image={"shortcutImage" in s ? s.shortcutImage : undefined}
+                      icon={"icon" in s ? s.icon : undefined}
+                      fallback={bundledServiceIcon(s.slug) || defaultServiceIcon}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ));
+            return groups === "split" ? <div className="home-shortcuts-split">{rows}</div> : rows;
+          })()}
 
           {categories.length > 0 && (
             <div className="home-shortcuts-group home-shortcuts-group--line">

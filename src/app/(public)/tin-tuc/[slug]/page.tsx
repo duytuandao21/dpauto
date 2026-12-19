@@ -24,9 +24,6 @@ const articlePayload = async (slug: string) =>
   (await publicContent()).find((d) => d.kind === "NEWS" && d.key === slug)
     ?.payload as any;
 
-// Articles come from the CMS on every request (revalidate: 0); a static shell
-// with an empty param list fails at runtime with "static to dynamic".
-export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: {

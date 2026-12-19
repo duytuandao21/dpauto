@@ -8,8 +8,7 @@ import {
   useTransform,
 } from "motion/react";
 import Link from "next/link";
-import { banners, services, type Service } from "@/lib/content";
-import { homeServices } from "@/lib/home-vi";
+import { banners, type SiteImage } from "@/lib/content";
 import { homeDefaults } from "@/lib/home-defaults";
 import { pageDefaults } from "@/lib/page-defaults";
 import { useImage, useSection, useSite } from "@/components/site/site-content";
@@ -35,13 +34,12 @@ export function ServicesSection({
     section.description ??
     description ??
     homeDefaults["home.services"].description;
-  const shown = list.length ? list : homeServices;
   return (
     <section className="section services-section" id="services">
       <div className="container">
         <SectionHeading title={title} description={description} />
         <div className="services-grid">
-          {shown.map((service) => (
+          {list.map((service) => (
             <HomeScrollFrame
               from={{ x: 24, y: 48, rotateX: 6, rotateY: 20 }}
               key={service.slug}
@@ -167,7 +165,7 @@ export function ServicesList() {
     <section className="services-index">
       <div className="container">
         <div className="services-list">
-          {(list.length ? list : services).map((service) => (
+          {list.map((service) => (
             <ServiceStackCard key={service.slug} service={service} />
           ))}
         </div>
@@ -179,7 +177,11 @@ export function ServicesList() {
 function ServiceStackCard({
   service,
 }: {
-  service: Pick<Service, "slug" | "title" | "description" | "image"> & {
+  service: {
+    slug: string;
+    title: string;
+    description: string;
+    image: SiteImage;
     price?: ServicePrice;
   };
 }) {

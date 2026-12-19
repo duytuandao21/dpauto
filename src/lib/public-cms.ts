@@ -5,16 +5,18 @@ import { PREVIEW_COOKIE } from "./preview";
 import { mergePublishedArticles } from "./cms-content";
 import type { Metadata } from "next";
 import { localPath } from "./public-paths";
-import { articles as seedArticles, type Article } from "./content";
-import { homeArticles } from "./home-vi";
+import type { Article } from "./content";
 import { cmsImageSrc, type PublicDocument, type CmsPayload } from "./api/cms";
 
-const empty: Feed = { items: [], assets: {} };
+/** Thrown when the backend cannot be reached; app/error.tsx then shows "Website đang cập nhật". */
+export const OFFLINE = "Website đang cập nhật. Vui lòng quay lại sau ít phút.";
+export const CMS_TAG = "cms";
+// `next build` prerenders a few static pages (the 404 page) and may run without the backend.
+const building = process.env.NEXT_PHASE === "phase-production-build";
 /** Published website content; in Next draft mode (admin preview) the latest drafts instead. */
 export const publicFeed = cache(
   async (): Promise<Feed & { preview: boolean }> => {
-    if (process.env.NEXT_PUBLIC_API_ENABLED !== "true")
-      return { ...empty, preview: false };
+    if (process.env.NEXT_PUBLIC_API_ENABLED !== "true") throw new Error(OFFLINE);
     const origin = process.env.API_INTERNAL_URL || "http://127.0.0.1:4002";
     let token: string | undefined;
     try {
@@ -28,15 +30,23 @@ export const publicFeed = cache(
         token
           ? `${origin}/api/v1/public/cms/preview?token=${encodeURIComponent(token)}`
           : `${origin}/api/v1/public/content`,
-        { cache: "no-store", signal: AbortSignal.timeout(5000) },
+        // Live content is cached and cleared by the backend via /api/revalidate on CMS writes;
+        // the 5-minute expiry also lets scheduled articles and ended promotions change on time.
+        token
+          ? { cache: "no-store", signal: AbortSignal.timeout(5000) }
+          : {
+              next: { tags: [CMS_TAG], revalidate: 300 },
+              signal: AbortSignal.timeout(5000),
+            },
       );
     } catch (e) {
-      // Backend unreachable (stopped, restarting, timeout): serve the built-in content instead of a 500 page.
+      // Backend unreachable (stopped, restarting, timeout): the maintenance page, never the template content.
       console.warn(
-        `[public-cms] Không kết nối được backend ${origin}, dùng nội dung mặc định:`,
+        `[public-cms] Không kết nối được backend ${origin}:`,
         (e as Error & { cause?: Error }).cause?.message || (e as Error).message,
       );
-      return { ...empty, preview: false };
+      if (building) return { items: [], assets: {}, preview: false };
+      throw new Error(OFFLINE);
     }
     if (!r.ok) {
       // An expired preview link falls back to the live website instead of an error page.
@@ -78,13 +88,9 @@ export async function publicPage(key: string) {
     (d) => d.kind === "PAGE" && d.key === key,
   );
 }
-export async function publicArticles(vietnamese = false): Promise<Article[]> {
+export async function publicArticles(): Promise<Article[]> {
   const feed = await publicFeed();
-  return mergePublishedArticles(
-    vietnamese ? homeArticles : seedArticles,
-    feed.items,
-    feed.assets,
-  );
+  return mergePublishedArticles(feed.items, feed.assets);
 }
 export async function publicMetadata(
   path: string,

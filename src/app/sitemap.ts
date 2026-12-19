@@ -9,7 +9,6 @@ import {
 } from "@/lib/site-content";
 import { promotionIndexable, sitePromotions } from "@/lib/promotions";
 
-export const revalidate = 0;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = process.env.NEXT_PUBLIC_SITE_URL;
   if (!origin) return [];

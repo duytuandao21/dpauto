@@ -29,7 +29,12 @@ export function AccessoryCard({
   /** On a category page every card shares the category, so its label is left out. */
   hideCategory?: boolean;
 }) {
-  const alt = `${product.category} ${product.name}`,
+  // Skip the category when the name already contains it ("Màn hình Android Màn hình Android …").
+  const alt =
+      product.category &&
+      !product.name.toLowerCase().includes(product.category.toLowerCase())
+        ? `${product.category} ${product.name}`
+        : product.name,
     back = product.images?.[1];
   const body: ReactNode = (
     <>

@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { articles, type Article } from "@/lib/content";
-import { homeArticles } from "@/lib/home-vi";
+import type { Article } from "@/lib/content";
 import { Button } from "@/components/ui/button";
 import { NewsButton, NewsCardFrame } from "./news-motion";
 import { FeaturedArticleFrame } from "./news-page-motion";
@@ -54,7 +53,7 @@ export function NewsSection({
   vietnamese = true,
 }: {
   title?: string;
-  items?: Article[];
+  items: Article[];
   more?: boolean;
   vietnamese?: boolean;
 }) {
@@ -65,18 +64,13 @@ export function NewsSection({
           <h2>{title}</h2>
         </div>
         <div className="news-grid">
-          {(items ?? (vietnamese ? homeArticles : articles).slice(0, 4)).map(
-            (article, index) => (
-              <NewsCard
-                key={article.slug}
-                article={article}
-                vietnamese={vietnamese}
-                className={
-                  !items && index === 3 ? "news-card--tablet-only" : undefined
-                }
-              />
-            ),
-          )}
+          {items.map((article) => (
+            <NewsCard
+              key={article.slug}
+              article={article}
+              vietnamese={vietnamese}
+            />
+          ))}
         </div>
         {more && (
           <div className="section-bottom">
@@ -90,11 +84,7 @@ export function NewsSection({
   );
 }
 
-export function FeaturedArticle({
-  article = articles[5],
-}: {
-  article?: Article;
-}) {
+export function FeaturedArticle({ article }: { article: Article }) {
   return (
     <FeaturedArticleFrame
       image={article.image}

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { services as builtIn } from "@/lib/content";
 import { ServiceDetail } from "@/components/pages/service-detail";
 import { publicFeed, publicMetadata } from "@/lib/public-cms";
 import { findService, siteServices, siteSettings } from "@/lib/site-content";
@@ -9,10 +8,8 @@ import { serviceJsonLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 import { sitePromotions } from "@/lib/promotions";
 
-// Services added in the CMS have no built-in page, so unknown slugs are resolved per request.
-export function generateStaticParams() {
-  return builtIn.map((service) => ({ slug: service.slug }));
-}
+// Rendered per request (the CMS data itself is cached): a cached page would also store every unknown slug's 404 on disk.
+export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: {

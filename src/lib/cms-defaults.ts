@@ -1,6 +1,6 @@
 // Built-in website content expressed in the CMS payload shapes. The website shows these
 // until a published CMS document overrides the same key; the admin prefills its forms from them.
-import { articles, projects, services, site } from "./content";
+import { site } from "./content";
 import { homeNavigation } from "./home-vi";
 
 /** Header after "Phụ kiện": the home menu, with "Khuyến mãi" in place of "Bảng giá" and "Tra cứu" (vehicle status lookup) in place of "Thành quả". */
@@ -14,68 +14,13 @@ export const headerDefaults = () =>
   );
 import { accessoryBrands, catalogId } from "./accessories";
 
-type Img = { src: string; alt: string; assetId?: string };
-const blocksHtml = (blocks: { tag: string; html: string }[]) =>
-  blocks
-    .map((b) =>
-      b.tag === "li"
-        ? `<ul><li>${b.html}</li></ul>`
-        : `<${b.tag}>${b.html}</${b.tag}>`,
-    )
-    .join("")
-    .replace(/<\/ul><ul>/g, "");
-/** Seed dates are written DD/MM/YYYY; payloads use YYYY-MM-DD. */
-export const isoDate = (d: string) => {
-  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d);
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "";
-};
-
-export const defaultServices = services.map((s, order) => ({
-  key: s.slug,
-  html: s.overviewHtml,
-  payload: {
-    order,
-    title: s.title,
-    description: s.description,
-    image: s.image as Img,
-    overviewImages: s.overviewImages as Img[],
-    processIntroduction: s.processIntroduction,
-    process: s.process.map((p) => ({ title: p.title, text: p.description })),
-    benefitsTitle: s.benefitsTitle,
-    benefitsIntroduction: s.benefitsIntroduction,
-    benefits: s.benefits.map((b) => ({ title: b.title, text: b.description })),
-    faqIntroduction: s.faqIntroduction,
-    faq: s.faq.map((f) => ({ question: f.question, answer: f.answer })),
-    gallery: s.gallery as Img[],
-  },
-}));
-export const defaultArticles = articles.map((a) => ({
-  key: a.slug,
-  html: blocksHtml(a.content),
-  payload: {
-    title: a.title,
-    description: a.description,
-    category: a.category,
-    date: isoDate(a.date),
-    image: a.image as Img,
-  },
-}));
-export const defaultProjects = projects.map((p, order) => ({
-  key: `du-an-${order + 1}`,
-  html: "",
-  payload: {
-    order,
-    title: p.title,
-    vehicle: p.vehicle,
-    duration: p.duration,
-    services: p.services,
-    description: p.description,
-    before: p.before as Img,
-    after: p.after as Img,
-  },
-}));
-/** Products are added in the admin; the site ships no sample catalogue. */
-export const defaultAccessories: { key: string; html: string; payload: Record<string, unknown> }[] = [];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Item = { key: string; html: string; payload: Record<string, any> };
+/** Services, articles, projects and products are all added in the admin; the site ships no samples. */
+export const defaultServices: Item[] = [];
+export const defaultArticles: Item[] = [];
+export const defaultProjects: Item[] = [];
+export const defaultAccessories: Item[] = [];
 /** Built-in brands (logo files in /images/brands) and the categories the sample products use. */
 /** Starter car makes and models for the booking form, until the admin saves a list. */
 export const defaultVehicles = {

@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { request } from "@/lib/api/client";
-import { siteVehicles, type Feed } from "@/lib/site-content";
 
 type Brand = { name: string; models: string[] };
 // The makes/models list is the website's "Hãng xe" catalogue (/admin/hang-xe); loaded once per tab.
 let catalog: Promise<Brand[]> | null = null;
 function loadCatalog() {
-  catalog ??= request<Feed>("public/content")
-    .then((r) => siteVehicles({ items: r.data.items, assets: {} }))
+  catalog ??= fetch("/api/vehicles")
+    .then((r) => {
+      if (!r.ok) throw new Error("Không tải được danh sách hãng xe.");
+      return r.json() as Promise<Brand[]>;
+    })
     .catch((e) => {
       catalog = null;
       throw e;

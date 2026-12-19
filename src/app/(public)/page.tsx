@@ -36,7 +36,7 @@ const fallbackMetadata: Metadata = {
 export const generateMetadata = () => publicMetadata("/", fallbackMetadata);
 export default async function HomePage() {
   const documents = await publicContent(),
-    news = await publicArticles(true);
+    news = await publicArticles();
   const section = (key: string) =>
     documents.find((d) => d.kind === "PAGE" && d.key === key);
   const feed = await publicFeed(),

@@ -12,7 +12,7 @@ export default async function NewsPage() {
     <div className="news-page">
       <NewsBanner />
       {articles.length > 0 && (
-        <FeaturedArticle article={articles[5] || articles[0]} />
+        <FeaturedArticle article={articles[0]} />
       )}
       <NewsSection
         title="Tin tức, hướng dẫn & ưu đãi"

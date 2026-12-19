@@ -26,26 +26,6 @@ export function SectionHeading({
   );
 }
 
-export function PageBanner({
-  title,
-  image,
-}: {
-  title: string;
-  image: SiteImage;
-}) {
-  return (
-    <section className="page-banner">
-      <Photo {...image} priority sizes="100vw" />
-      <div className="banner-shade" />
-      <div className="container">
-        <Reveal>
-          <h1>{title}</h1>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
 export function FinalCTA({ vietnamese = true }: { vietnamese?: boolean }) {
   return (
     <section className="final-cta">

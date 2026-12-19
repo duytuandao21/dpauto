@@ -1,4 +1,3 @@
-import { builtInKeys } from "./cms-builtin";
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
 import type { Config } from "./config";
@@ -204,13 +203,6 @@ export class Cms {
         if (categories.some((x) => (x.slug || nameSlug(x.name)) === input.key))
           fail(409, "CMS_KEY_TAKEN", "Đường dẫn này đang là trang danh mục phụ kiện.");
       }
-      const builtIn = builtInKeys[input.kind];
-      if (builtIn) {
-        const reserved = builtIn.includes(input.key);
-        if (reserved && !input.builtIn)
-          fail(409, "CMS_KEY_TAKEN", "Đường dẫn này đã được dùng.");
-        if (!reserved && input.builtIn) fail(422, "CMS_KEY_INVALID");
-      }
       const existing = await one(
         c,
         sql`SELECT * FROM cms_documents WHERE station_id=${ctx.station.id} AND kind=${input.kind} AND key=${input.key} FOR UPDATE`,
@@ -241,13 +233,10 @@ export class Cms {
       );
     if (d.kind === "SERVICE" && payload.slug) {
       // URLs resolve by slug first, then by key, so neither may belong to another service.
-      const clash =
-        (payload.slug !== d.key &&
-          builtInKeys.SERVICE?.includes(payload.slug)) ||
-        (await one(
-          c,
-          sql`SELECT 1 FROM cms_documents d ${latest} WHERE d.station_id=${ctx.station.id} AND d.kind='SERVICE' AND d.deleted_at IS NULL AND d.id<>${d.id} AND (d.key=${payload.slug} OR r.payload->>'slug'=${payload.slug})`,
-        ));
+      const clash = await one(
+        c,
+        sql`SELECT 1 FROM cms_documents d ${latest} WHERE d.station_id=${ctx.station.id} AND d.kind='SERVICE' AND d.deleted_at IS NULL AND d.id<>${d.id} AND (d.key=${payload.slug} OR r.payload->>'slug'=${payload.slug})`,
+      );
       if (clash)
         fail(409, "CMS_SLUG_TAKEN", "Đường dẫn này đã được dùng cho dịch vụ khác.");
     }
@@ -262,9 +251,7 @@ export class Cms {
           sql`SELECT key FROM cms_documents WHERE station_id=${ctx.station.id} AND kind='ACCESSORY' AND deleted_at IS NULL AND key = ANY(ARRAY[${sql.join(slugs.map((s) => sql`${s}`), sql`, `)}]::text[])`,
         )
       ).map((r) => r.key as string);
-      const taken = [
-        ...new Set([...products, ...slugs.filter((s) => builtInKeys.ACCESSORY?.includes(s))]),
-      ];
+      const taken = products;
       if (taken.length)
         fail(
           409,
@@ -374,11 +361,10 @@ export class Cms {
       for (const a of own)
         if (!(await this.usage(c, ctx, a.id)).data.some((u) => u.id !== id))
           await this.destroyAsset(c, ctx, a as never);
-      // List items leave the admin too. A built-in key stays so its default stays hidden;
-      // any other key is renamed so the slug can be used again.
+      // List items leave the admin too; the key is renamed so the slug can be used again.
       if (listKinds.includes(d.kind)) {
         await c.execute(
-          sql`UPDATE cms_documents SET deleted_at=${ctx.now},key=${builtInKeys[d.kind]?.includes(d.key) ? d.key : `${d.key.slice(0, 150)}--deleted-${id.slice(0, 8)}`} WHERE id=${id}`,
+          sql`UPDATE cms_documents SET deleted_at=${ctx.now},key=${`${d.key.slice(0, 150)}--deleted-${id.slice(0, 8)}`} WHERE id=${id}`,
         );
         await prune(c, id, []);
       } else {

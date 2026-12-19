@@ -42,6 +42,8 @@ const envSchema = z.object({
   ZALO_BOT_TOKEN: z.string().optional(),
   ZALO_BOT_CHAT_ID: z.string().optional(),
   TURNSTILE_SECRET_KEY: z.string().optional(),
+  NEXT_INTERNAL_URL: z.url().default("http://127.0.0.1:4001"),
+  REVALIDATE_SECRET: z.string().optional(),
 });
 export type Config = ReturnType<typeof loadConfig>;
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -107,6 +109,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     },
     // Empty = public booking skips the Cloudflare Turnstile check (dev/test).
     turnstileSecret: e.TURNSTILE_SECRET_KEY?.trim() || "",
+    // Empty = the website keeps cached CMS content up to 5 minutes after a change.
+    revalidate: {
+      url: e.NEXT_INTERNAL_URL.replace(/\/+$/, "") + "/api/revalidate",
+      secret: e.REVALIDATE_SECRET?.trim() || "",
+    },
     now: () => new Date(),
   };
 }

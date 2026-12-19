@@ -26,6 +26,12 @@ const nextConfig: NextConfig = {
         { source: from, destination: to, permanent: true },
         { source: `${from}/:path*`, destination: `${to}/:path*`, permanent: true },
       ]),
+      // Ceramic service slug was renamed in the CMS; keep the old URL working.
+      {
+        source: "/dich-vu/phu-ceramic",
+        destination: "/dich-vu/phu-ceramic-o-to",
+        permanent: true,
+      },
       {
         source: "/quanly/them",
         destination: "/co-van/tai-khoan",

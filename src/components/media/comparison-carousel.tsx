@@ -2,22 +2,12 @@
 
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { projects } from "@/lib/content";
 import { useSite } from "@/components/site/site-content";
 import { BeforeAfter } from "./before-after";
 
-const defaultSlides = [projects[4], projects[1], projects[0]];
-const slideKeys = ["du-an-5", "du-an-2", "du-an-1"];
-const titles = ["Phục hồi đèn pha", "Vệ sinh nội thất", "Hiệu chỉnh sơn"];
-
 export function ComparisonCarousel() {
-  const site = useSite().projects;
-  // Edited projects keep their slide; hidden ones drop out of the carousel.
-  const slides = site.length
-    ? slideKeys
-        .map((k) => site.find((p) => p.key === k))
-        .filter((p): p is NonNullable<typeof p> => !!p)
-    : defaultSlides;
+  // The first three projects in the admin's order; WorkSection hides the block when there are none.
+  const slides = useSite().projects.slice(0, 3);
   const [index, setIndex] = useState(0);
   const [hover, setHover] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
@@ -69,7 +59,7 @@ export function ComparisonCarousel() {
       >
         {slides.map((project, i) => (
           <motion.div
-            key={project.title}
+            key={project.key}
             className="comparison-slide"
             style={{ width }}
             animate={{
@@ -80,12 +70,12 @@ export function ComparisonCarousel() {
             aria-hidden={i !== index}
             inert={i !== index}
           >
-            <h3>{titles[i]}</h3>
+            <h3>{project.title}</h3>
             <div className="comparison-rule" />
             <BeforeAfter
               before={project.before}
               after={project.after}
-              label={titles[i]}
+              label={project.title}
               autoReveal={i === index}
               hoverFollow
               vietnamese
@@ -114,8 +104,8 @@ export function ComparisonCarousel() {
       <div className="carousel-dots">
         {slides.map((p, i) => (
           <button
-            key={p.title}
-            aria-label={`Xem ${titles[i]}`}
+            key={p.key}
+            aria-label={`Xem ${p.title}`}
             aria-current={index === i ? "true" : undefined}
             onClick={() => setIndex(i)}
           />

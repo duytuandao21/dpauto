@@ -18,17 +18,11 @@ import {
   siteProjects,
   siteServices,
   siteSettings,
-  type Feed,
 } from "@/lib/site-content";
 
 async function siteData(): Promise<SiteData> {
-  let feed: Feed & { preview: boolean };
-  try {
-    feed = await publicFeed();
-  } catch {
-    // Without the CMS the website still renders its built-in content.
-    feed = { items: [], assets: {}, preview: false };
-  }
+  // Without the CMS this throws and app/error.tsx shows the maintenance page.
+  const feed = await publicFeed();
   return {
     settings: siteSettings(feed),
     navigation: siteNavigation(feed),

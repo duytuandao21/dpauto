@@ -922,6 +922,13 @@ export class Api {
       await this.db.db.execute(
         sql`UPDATE sessions SET last_seen_at=${ctx.now} WHERE id=${session!.id} AND revoked_at IS NULL`,
       );
+    // Clear the website's cached CMS content; a failed call only delays the update to the 5-minute expiry.
+    if (endpoint.write && key.startsWith("cms") && !replayed && this.config.revalidate.secret)
+      fetch(this.config.revalidate.url, {
+        method: "POST",
+        headers: { "x-revalidate-secret": this.config.revalidate.secret },
+        signal: AbortSignal.timeout(5000),
+      }).catch((e) => console.warn("[revalidate]", (e as Error).message));
     if (status === 204) return reply.status(204).send();
     reply.status(status);
     if(key==='legacyMedia')return reply.type(result.contentType).header('Content-Disposition',`attachment; filename="legacy-${(req.params as Row).id}.${({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'} as Record<string,string>)[result.contentType]||'bin'}"`).send(result.bytes);

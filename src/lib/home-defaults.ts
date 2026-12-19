@@ -12,28 +12,6 @@ export const heroFeatures = [
   },
   { icon: "door", text: "Nhận xe trực tiếp với một số dịch vụ." },
 ] as const;
-const pricing: [string, [string, string, string][]][] = [
-  [
-    "LÀM SẠCH & PHỤC HỒI",
-    [
-      ["Rửa xe chuyên sâu", "Từ $65", "detail-wash"],
-      ["Vệ sinh nội thất", "Từ $180", "interior-detailing"],
-      ["Hiệu chỉnh sơn", "Từ $450", "paint-correction"],
-      ["Vệ sinh khoang máy", "Từ $95", "engine-bay-detailing"],
-      ["Phục hồi đèn pha", "Từ $140", "headlight-restoration"],
-    ],
-  ],
-  [
-    "BẢO VỆ & NÂNG CẤP",
-    [
-      ["Phủ ceramic", "Từ $850", "ceramic-coating"],
-      ["Dán phim PPF", "Liên hệ báo giá", "paint-protection-film-ppf"],
-      ["Dán phim cách nhiệt", "Từ $280", "window-tint"],
-      ["Tẩy ố kính", "Từ $120", "glass-water-spot-removal"],
-      ["Phủ gầm bảo vệ", "Từ $380", "underbody-coating-protection"],
-    ],
-  ],
-];
 export const brandLogos = [
   { name: "70mai", file: "70mai", width: 447, height: 447 },
   { name: "HELIOZ", file: "helioz", width: 565, height: 353 },
@@ -43,14 +21,6 @@ export const brandLogos = [
   { name: "YueMi", file: "yuemi", width: 800, height: 200 },
   { name: "Zestech", file: "zestech", width: 800, height: 228 },
 ];
-const reviewPhotos: Record<string, { src: string; label: string }> = {
-  "Jason M.": {
-    src: "/images/goYpkWeKDzA4B82FnuXUu7k24k.webp",
-    label: "photo",
-  },
-  "Michael R.": { src: "/images/Lkhwq0ZpwZj3WdTam0yk91jo.webp", label: "wide" },
-};
-
 export const homeDefaults = {
   "home.hero": {
     title: "Chăm sóc ô tô chuyên nghiệp",
@@ -107,14 +77,8 @@ export const homeDefaults = {
     subtitle: "Bảng giá dịch vụ tham khảo",
     note: "Liên hệ để được tư vấn và báo giá chi tiết.",
     cta: { label: "Gọi tư vấn", href: "" },
-    items: pricing.flatMap(([group, rows]) =>
-      rows.map(([title, price, slug]) => ({
-        meta: group,
-        title,
-        price,
-        href: `/dich-vu/${slug}`,
-      })),
-    ),
+    // Prices are entered in the admin; the template's sample price list is gone.
+    items: [] as { meta: string; title: string; price: string; href: string }[],
   },
   "home.work": {
     title: "Khác biệt từ từng chi tiết",
@@ -158,20 +122,14 @@ export const homeDefaults = {
   "home.reviews": {
     title: "Khách hàng nói gì?",
     description: "Trải nghiệm thực tế của khách hàng tại DPAuto.",
-    items: homeVi.reviews.map((r) => ({
-      author: r.name,
-      text: r.text,
-      meta: r.service,
-      ...(reviewPhotos[r.name]
-        ? {
-            image: {
-              src: reviewPhotos[r.name].src,
-              alt: `Đánh giá của ${r.name} tại DPAuto`,
-            },
-            label: reviewPhotos[r.name].label,
-          }
-        : {}),
-    })),
+    // Only real customer reviews, entered in the admin.
+    items: [] as {
+      author: string;
+      text: string;
+      meta: string;
+      image?: { src: string; alt: string };
+      label?: string;
+    }[],
   },
   "home.brands": {
     title: "Thương hiệu được lựa chọn",

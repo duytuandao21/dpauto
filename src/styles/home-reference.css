@@ -1393,6 +1393,59 @@ body:has(.home-page) {
   box-shadow: inset 0 0 0 1.5px var(--brand-red);
   transform: translateY(-2px);
 }
+/* Grouped services (demo): smaller tiles and gaps so three groups stay about as tall as two. */
+.home-page .home-shortcuts-card--compact {
+  gap: 20px;
+  padding: 24px 28px 28px;
+}
+.home-page .home-shortcuts-card--compact .home-shortcuts-group {
+  gap: 12px;
+}
+.home-page .home-shortcuts-card--compact .home-shortcuts-group h2 {
+  font-size: 20px;
+}
+.home-page .home-shortcuts-card--compact .home-shortcuts-tiles {
+  gap: 14px 10px;
+}
+.home-page .home-shortcuts-card--compact .home-shortcuts-tiles a {
+  gap: 8px;
+  font-size: 13px;
+}
+.home-page .home-shortcuts-card--compact .home-shortcuts-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+.home-page .home-shortcuts-card--compact .home-shortcuts-icon .icon {
+  width: 24px;
+  height: 24px;
+}
+/* Repair | upgrade side by side, split by the card's thin border colour. */
+.home-page .home-shortcuts-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.home-page .home-shortcuts-split > .home-shortcuts-group:first-child {
+  padding-right: 28px;
+}
+.home-page .home-shortcuts-split > .home-shortcuts-group + .home-shortcuts-group {
+  padding-left: 28px;
+  border-left: 1px solid var(--border-light);
+}
+@media (max-width: 809.98px) {
+  .home-page .home-shortcuts-split {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .home-page .home-shortcuts-split > .home-shortcuts-group:first-child {
+    padding-right: 0;
+  }
+  .home-page .home-shortcuts-split > .home-shortcuts-group + .home-shortcuts-group {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
 @media (max-width: 809.98px) {
   .home-page .home-shortcuts {
     padding-top: 20px;

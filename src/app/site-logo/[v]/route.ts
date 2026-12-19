@@ -1,4 +1,6 @@
 import { publicFeed } from "@/lib/public-cms";
+
+const empty = { items: [], assets: {} };
 import { siteSettings } from "@/lib/site-content";
 
 // Serves the logo uploaded in "Cài đặt website" from this origin: the footer WebGL effect reads
@@ -9,7 +11,8 @@ export async function GET(
   { params }: { params: Promise<{ v: string }> },
 ) {
   const { v } = await params;
-  const settings = siteSettings(await publicFeed());
+  // Backend down (maintenance page): the built-in logo.
+  const settings = siteSettings(await publicFeed().catch(() => empty));
   // `/site-logo/favicon` prefers the uploaded favicon and falls back to the logo.
   const media =
     (v === "favicon" && settings.faviconImage?.media) ||

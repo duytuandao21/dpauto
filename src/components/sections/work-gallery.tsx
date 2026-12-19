@@ -1,7 +1,7 @@
 "use client";
 import { ComparisonCarousel } from "@/components/media/comparison-carousel";
 import { homeDefaults } from "@/lib/home-defaults";
-import { useImage, useSection } from "@/components/site/site-content";
+import { useImage, useSection, useSite } from "@/components/site/site-content";
 import {
   AboutGalleryImage as GalleryImage,
   AboutVideo as GalleryVideo,
@@ -17,7 +17,8 @@ const defaultVideos = [
 ];
 export function WorkSection() {
   const section = useSection("home.work", homeDefaults["home.work"]);
-  if (!section) return null;
+  const projects = useSite().projects;
+  if (!section || !projects.length) return null;
   return (
     <section className="section light home-work">
       <div className="container">
