@@ -1,6 +1,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { advisorOnDuty, alertTargets, bookingVars, formatPlate, localPhone, renderTemplate } from "../src/zalo-bot";
+import { advisorOnDuty, alertTargets, bookingVars, formatPlate, localPhone, recentChats, renderTemplate } from "../src/zalo-bot";
+import { loadConfig } from "../src/config";
+
+const botConfig = loadConfig({
+  DATABASE_URL: "postgresql://localhost/test",
+  APP_ORIGIN: "https://example.vn",
+  API_SECRET: "a".repeat(48),
+  ZALO_BOT_TOKEN: "test",
+});
+
+test("admin waits for a Zalo message, skips unrelated events and keeps the latest group reply", async (t) => {
+  const group = { chat: { id: "g", chat_type: "GROUP" }, from: { display_name: "A" } };
+  const events = [
+    { event_name: "other" },
+    { message: { ...group, text: "first" } },
+    { message: { ...group, text: "last" } },
+  ];
+  const waits: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    waits.push(JSON.parse(String(init.body)).timeout);
+    return Response.json(events.length ? { ok: true, result: events.shift() } : { ok: false, error_code: 408 });
+  });
+  assert.deepEqual(await recentChats(botConfig), {
+    chats: [{ chatId: "g", type: "GROUP", name: "A", text: "last" }],
+  });
+  assert.deepEqual(waits, ["30", "1", "1", "1"]);
+});
+
+test("admin distinguishes an empty Zalo poll from a bot error", async (t) => {
+  let code = 408;
+  t.mock.method(globalThis, "fetch", async () => Response.json({ ok: false, error_code: code }));
+  assert.deepEqual(await recentChats(botConfig), { chats: [] });
+  code = 401;
+  await assert.rejects(recentChats(botConfig), { code: "ZALO_BOT_FAILED" });
+});
 
 const vars = bookingVars({
   code: "DP-DV02122026-001",

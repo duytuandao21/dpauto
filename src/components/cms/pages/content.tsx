@@ -260,6 +260,20 @@ function ServiceForm({
               disabled={disabled}
               onChange={(banner) => set({ banner })}
             />
+            <Field
+              label="Nhóm trên trang chủ"
+              help="Tab hiện dịch vụ này ở khối lối tắt dưới ảnh đầu trang chủ. Để “Tự xếp” thì dịch vụ có chữ decal, PPF, phim, ceramic, nâng cấp hoặc phụ kiện trong tên vào Nâng cấp & bảo vệ."
+            >
+              <Select
+                disabled={disabled}
+                value={payload.group || ""}
+                onChange={(e) => set({ group: e.target.value || undefined })}
+              >
+                <option value="">Tự xếp theo tên</option>
+                <option value="repair">Bảo dưỡng &amp; sửa chữa</option>
+                <option value="upgrade">Nâng cấp &amp; bảo vệ</option>
+              </Select>
+            </Field>
             <ImageField
               label="Icon lối tắt"
               help="Hiện ở dải lối tắt dưới ảnh đầu trang chủ. Dùng ảnh PNG nền trong, vuông (160×160 trở lên), hình nằm giữa chừa lề khoảng 20%, màu đỏ thương hiệu."

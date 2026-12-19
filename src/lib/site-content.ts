@@ -222,6 +222,7 @@ export function siteSettings(feed: Feed) {
     zaloHref: string;
     phoneRotation?: boolean;
     phoneRotationHours?: number;
+    decoration?: "christmas";
     advisorPhones?: AdvisorPhone[];
     logoImage?: SiteImage;
     faviconImage?: SiteImage;
@@ -286,6 +287,10 @@ export function siteServices(feed: Feed) {
         price: servicePrice(p),
         pricing: servicePricing(p),
         icon: p.shortcutIcon as string | undefined,
+        // Homepage tab "Nâng cấp & bảo vệ"; services saved before the field existed are sorted by name.
+        upgrade: p.group
+          ? p.group === "upgrade"
+          : /decal|ppf|phim|ceramic|nâng cấp|phụ kiện/i.test(String(p.title || "")),
         shortcutImage: image(p.shortcutImage, feed.assets),
         banner: image(p.banner, feed.assets),
         seoTitle: p.seoTitle as string | undefined,

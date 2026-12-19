@@ -298,6 +298,8 @@ const service = z.strictObject({
   /** Search/share overrides; empty = title "<name> – Bảng giá <year>", the short description, the banner. */
   ...seoFields,
   shortcutIcon: opt(20),
+  /** Homepage tab: "upgrade" = Nâng cấp & bảo vệ, "repair" = Bảo dưỡng & sửa chữa; absent = guessed from the title. */
+  group: z.enum(["repair", "upgrade"]).optional(),
   /** Work time in minutes; drives booking availability (synced to the operations service). */
   durationMinutes: z.number().int().min(15).max(1440).optional(),
 });
@@ -442,6 +444,8 @@ const settings = z.strictObject({
     .optional(),
   logo: image.nullable().optional(),
   favicon: image.nullable().optional(),
+  /** Seasonal theme on the public header plus falling snow; absent = normal look. */
+  decoration: z.enum(["christmas"]).optional(),
   footerText: opt(500),
 });
 const navigation = z.strictObject({

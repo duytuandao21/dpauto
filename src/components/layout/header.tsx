@@ -12,6 +12,7 @@ import { homeNavigation } from "@/lib/home-vi";
 import { HeaderButton } from "./header-button";
 import { Photo } from "@/components/ui/photo";
 import { SiteLogo } from "./site-logo";
+import { SeasonalGarland } from "./seasonal-decoration";
 import { BookingLauncher } from "@/components/public-booking/booking-dialog";
 
 /** Main menu items, shared by the header and the footer's "Khám phá" column. */
@@ -80,6 +81,7 @@ export function Header() {
       lang={vietnamese ? "vi" : "en"}
       ref={root}
     >
+      <SeasonalGarland />
       <div className="container header-inner">
         <Link
           href="/"

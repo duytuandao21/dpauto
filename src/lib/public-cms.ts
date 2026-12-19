@@ -64,6 +64,8 @@ export const publicFeed = cache(
           };
         }
       }
+      console.warn(`[public-cms] Backend ${origin} trả lỗi HTTP ${r.status}`);
+      if (building) return { items: [], assets: {}, preview: false };
       throw new Error("Không tải được nội dung website. Vui lòng thử lại sau.");
     }
     const value = await r.json();

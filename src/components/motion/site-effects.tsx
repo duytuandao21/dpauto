@@ -86,9 +86,6 @@ export function SiteEffects({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <SmoothScroll />
-      <a href="#main-content" className="skip-link">
-        {vietnamese ? "Chuyển đến nội dung" : "Skip to content"}
-      </a>
       {children}
     </MotionConfig>
   );

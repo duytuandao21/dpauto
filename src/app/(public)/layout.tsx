@@ -2,6 +2,7 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { ContactDock } from "@/components/layout/contact-dock";
 import { BackToTop } from "@/components/layout/back-to-top";
+import { SeasonalSnow } from "@/components/layout/seasonal-decoration";
 import { SiteEffects } from "@/components/motion/site-effects";
 import {
   SiteContentProvider,
@@ -32,7 +33,7 @@ async function siteData(): Promise<SiteData> {
         .map((d) => [d.key, d.withdrawn ? null : d.payload]),
     ),
     services: siteServices(feed).map(
-      ({ key, slug, title, description, image, price, icon, shortcutImage }) => ({
+      ({ key, slug, title, description, image, price, icon, shortcutImage, upgrade }) => ({
         key,
         slug,
         title,
@@ -41,6 +42,7 @@ async function siteData(): Promise<SiteData> {
         price,
         icon,
         shortcutImage,
+        upgrade,
       }),
     ),
     accessories: siteAccessories(feed),
@@ -63,6 +65,7 @@ export default async function PublicLayout({
     <SiteContentProvider value={data}>
       <JsonLd data={businessJsonLd(data.settings)} />
       <SiteEffects>
+        <SeasonalSnow />
         <Header />
         <main id="main-content">{children}</main>
         <Footer />

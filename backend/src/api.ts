@@ -822,7 +822,12 @@ export class Api {
       }
     } else if (endpoint.write)
       await this.auth.rate("staff-mutation", ctx.actor!.userId, 120, 60);
-    const prepared: Row | undefined =
+    // Wait for Zalo outside the transaction, then recheck the session and permissions below.
+    let prepared: Row | undefined;
+    if (key === "cmsZaloChats") {
+      await this.auth.rate("zalo-chats", ctx.actor!.userId, 10, 60);
+      prepared = await recentChats(this.config);
+    } else prepared =
       endpoint.write && key.startsWith("staff")
         ? await this.staff.prepare(input)
         : rawUpload
@@ -1020,8 +1025,7 @@ export class Api {
         await this.auth.rate("zalo-test", ctx.actor!.userId, 5, 60);
         return sendTestMessage(this.config, input.template, input.chatId);
       case "cmsZaloChats":
-        await this.auth.rate("zalo-chats", ctx.actor!.userId, 10, 60);
-        return recentChats(this.config);
+        return prepared!;
       case "cmsAssetRestore":
         return this.cms.removeAsset(c, ctx, id, true);
       case "publicCmsAsset":

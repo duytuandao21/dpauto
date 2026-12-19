@@ -85,6 +85,7 @@ export const nav: { title: string; items: NavItem[] }[] = [
         icon: "settings",
         kinds: ["SETTINGS", "NAVIGATION"],
       },
+      { href: "/admin/trang-tri", label: "Trang trí website", icon: "sparkle" },
     ],
   },
   {

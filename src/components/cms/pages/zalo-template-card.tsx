@@ -78,16 +78,21 @@ export function ZaloChatField({
 }) {
   const toast = useToast(),
     [busy, setBusy] = useState(false),
+    [finding, setFinding] = useState(false),
     [chats, setChats] = useState<Chat[] | null>(null);
   const find = async () => {
-    setBusy(true);
+    setFinding(true);
     try {
       const r = await command<{ chats: Chat[] }>("admin/cms/zalo-chats", {});
-      setChats(r.data.chats.filter((c) => (c.type === "GROUP") === !!group));
+      const matches = r.data.chats.filter((c) => (c.type === "GROUP") === !!group);
+      setChats((previous) => {
+        const ids = new Set(matches.map((chat) => chat.chatId));
+        return [...matches, ...(previous || []).filter((chat) => !ids.has(chat.chatId))].slice(0, 10);
+      });
     } catch (e) {
       toast("danger", errorText(e, "Không đọc được tin nhắn của bot."));
     } finally {
-      setBusy(false);
+      setFinding(false);
     }
   };
   const test = async () => {
@@ -115,19 +120,27 @@ export function ZaloChatField({
         onChange={(e) => onChange(e.target.value.trim() || undefined)}
       />
       <div className="cms-actions">
-        <Button size="sm" icon="search" disabled={disabled || busy} onClick={find}>
-          {group ? "Tìm nhóm vừa nhắn bot" : "Tìm người vừa nhắn bot"}
+        <Button size="sm" icon="search" disabled={disabled || busy || finding} onClick={find}>
+          {finding ? "Đang chờ tin nhắn…" : group ? "Tìm nhóm vừa nhắn bot" : "Tìm người vừa nhắn bot"}
         </Button>
-        <Button size="sm" icon="send" disabled={disabled || busy || !value} onClick={test}>
+        <Button size="sm" icon="send" disabled={disabled || busy || finding || !value} onClick={test}>
           Gửi tin thử
         </Button>
       </div>
-      {chats && (
+      {finding && (
+        <small role="status" className="cms-help">
+          {group
+            ? "Trong 30 giây tới, hãy @nhắc bot trong nhóm Zalo và gửi một tin nhắn."
+            : "Trong 30 giây tới, hãy nhờ cố vấn nhắn riêng cho bot."}
+        </small>
+      )}
+      {!finding && chats && (
         <div className="cms-actions">
           {chats.length ? (
             chats.map((c) => (
               <Button
                 key={c.chatId}
+                disabled={disabled || busy}
                 size="sm"
                 variant="ghost"
                 icon="check"
@@ -143,17 +156,17 @@ export function ZaloChatField({
           ) : (
             <small className="cms-help">
               {group
-                ? "Chưa có tin mới từ nhóm. Nhắn một câu bất kỳ trong nhóm có bot rồi bấm tìm lại."
+                ? "Chưa nhận được tin từ nhóm. Bấm tìm lại rồi @nhắc bot trong nhóm."
                 : "Chưa có tin mới. Nhờ cố vấn nhắn bot một câu bất kỳ rồi bấm tìm lại."}
             </small>
           )}
         </div>
       )}
-      <small>
+      {!finding && !chats && <small>
         {group
-          ? "Thêm bot vào nhóm, nhắn một câu trong nhóm, rồi bấm “Tìm nhóm vừa nhắn bot” và chọn. Mã này không hiện trên website."
-          : "Cố vấn nhắn bot một câu, rồi bấm “Tìm người vừa nhắn bot” và chọn tên. Mã này không hiện trên website."}
-      </small>
+          ? "Thêm bot vào nhóm, bấm tìm rồi @nhắc bot trong nhóm và chọn tin vừa gửi."
+          : "Bấm tìm, nhờ cố vấn nhắn riêng cho bot rồi chọn tên."}
+      </small>}
     </div>
   );
 }

@@ -47,6 +47,8 @@ export type SiteData = {
     /** Homepage shortcut: uploaded icon image, else this line icon name (serviceIcons). */
     shortcutImage?: SiteImage;
     icon?: string;
+    /** Homepage tab: Nâng cấp & bảo vệ (true) or Bảo dưỡng & sửa chữa. */
+    upgrade?: boolean;
   }[];
   accessories: SiteAccessory[];
   catalog: SiteCatalog;

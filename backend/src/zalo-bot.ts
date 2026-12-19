@@ -125,12 +125,12 @@ export function bookingVars(b: {
   };
 }
 
-async function call(config: Config, method: string, body: object) {
+async function call(config: Config, method: string, body: object, timeoutMs = 15000) {
   const res = await fetch(`https://bot-api.zaloplatforms.com/bot${config.zaloBot.token}/${method}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const data = (await res.json().catch(() => null)) as { ok?: boolean; result?: unknown; error_code?: number } | null;
   // The token is never part of the error.
@@ -185,13 +185,15 @@ export async function recentChats(config: Config) {
   if (!config.zaloBot.token) notConfigured();
   const found = new Map<string, { chatId: string; name: string; type: string; text: string }>();
   try {
-    // getUpdates hands out one pending event per call; stop at the first empty answer.
+    // Match the CLI's long poll, then collect queued chats without another long wait.
     for (let i = 0; i < 10; i++) {
-      const r = (await call(config, "getUpdates", { timeout: "1" })) as {
+      const seconds = i === 0 ? 30 : 1;
+      const r = (await call(config, "getUpdates", { timeout: String(seconds) }, (seconds + 5) * 1000)) as {
         message?: { chat?: { id?: string; chat_type?: string }; from?: { display_name?: string }; text?: string };
       } | null;
       const m = r?.message;
-      if (!m?.chat?.id) break;
+      if (!r) break;
+      if (!m?.chat?.id) continue;
       found.set(m.chat.id, {
         chatId: m.chat.id,
         name: m.from?.display_name || "",

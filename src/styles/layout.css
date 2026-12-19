@@ -407,3 +407,30 @@
     height: 18px;
   }
 }
+
+/* Seasonal decoration (admin "Trang trí website"): garland on the header's bottom edge, snow over the page. */
+.season-garland {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  /* Full width on phones; capped on desktop, where the strip repeats (bows mark the joins). */
+  height: min(3.27vw, 40px);
+  background: url("/effects/christmas/garland.webp") center top / auto 100%
+    repeat-x;
+  transform: translateY(-28%); /* the rope sits on the header's bottom line */
+  pointer-events: none;
+}
+.season-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media print {
+  .season-snow {
+    display: none;
+  }
+}

@@ -19,19 +19,14 @@ import {
   type CatalogItem,
 } from "@/lib/accessories";
 
-// shortcut: demo grouping by title words; replace with the admin's per-service group once approved.
-const isUpgrade = (title: string) => /decal|ppf|phim|ceramic|nâng cấp|phụ kiện/i.test(title);
-
-/**
- * Under the hero: accessory search, one tile per service, accessory category links.
- * `groups` (demo): "split" = repair | upgrade side by side; "rows" = one compact row each.
- */
-export function HomeShortcuts({ groups }: { groups?: "split" | "rows" } = {}) {
+/** Under the hero: accessory search, then service and accessory tiles under three tabs. */
+export function HomeShortcuts() {
   const { services, accessories: list, catalog } = useSite();
   const router = useRouter();
   const listId = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState(0);
   const items: CatalogItem[] = list;
   const shown = services;
   const hits =
@@ -40,10 +35,58 @@ export function HomeShortcuts({ groups }: { groups?: "split" | "rows" } = {}) {
       : [];
   // Every category the admin added, in CMS order (each opens its category page).
   const categories = catalog.categories;
-  // Both rows share one column count, so accessory tiles line up under the services.
+  const serviceTile = (s: (typeof shown)[number]) => (
+    <ShortcutTile
+      key={s.slug}
+      href={"/dich-vu/" + s.slug}
+      title={s.title}
+      image={s.shortcutImage}
+      icon={s.icon}
+      fallback={bundledServiceIcon(s.slug) || defaultServiceIcon}
+    />
+  );
+  // A tab with nothing in it (no upgrade services, no categories yet) is left out.
+  const tabs = [
+    {
+      label: "Phụ kiện ô tô",
+      short: "Phụ kiện",
+      href: "/phu-kien",
+      tiles: categories.map((c) => (
+        <ShortcutTile
+          key={c.id}
+          href={"/phu-kien/" + c.slug}
+          title={c.name}
+          image={c.image}
+          fallback={defaultAccessoryIcon}
+        />
+      )),
+    },
+    {
+      label: "Bảo dưỡng & sửa chữa",
+      short: "Sửa chữa",
+      href: "/dich-vu",
+      tiles: shown.filter((s) => !s.upgrade).map(serviceTile),
+    },
+    {
+      label: "Nâng cấp & bảo vệ",
+      short: "Nâng cấp",
+      href: "/dich-vu",
+      tiles: shown.filter((s) => s.upgrade).map(serviceTile),
+    },
+  ].filter((t) => t.tiles.length);
+  const current = tabs[Math.min(tab, tabs.length - 1)];
+  // All tabs share one column count, so tiles keep their size when switching tabs.
   const columns = {
-    "--shortcut-columns": Math.min(10, Math.max(shown.length, categories.length)),
+    "--shortcut-columns": Math.min(10, Math.max(5, ...tabs.map((t) => t.tiles.length))),
   } as React.CSSProperties;
+  // Arrow keys move between tabs (WAI-ARIA tabs pattern); only the active tab is in the Tab order.
+  const tabKey = (e: React.KeyboardEvent) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    const next = (tabs.indexOf(current) + step + tabs.length) % tabs.length;
+    setTab(next);
+    document.getElementById(`${listId}-tab-${next}`)?.focus();
+  };
   const search = () =>
     router.push(
       "/phu-kien" + (query.trim() ? "?q=" + encodeURIComponent(query.trim()) : ""),
@@ -53,7 +96,7 @@ export function HomeShortcuts({ groups }: { groups?: "split" | "rows" } = {}) {
     <section className="home-shortcuts" aria-label="Lối tắt">
       <div className="container">
         <div
-          className={`home-shortcuts-card${groups ? " home-shortcuts-card--compact" : ""}`}
+          className="home-shortcuts-card"
         >
           <form
             className="home-shortcuts-search"
@@ -120,57 +163,50 @@ export function HomeShortcuts({ groups }: { groups?: "split" | "rows" } = {}) {
             )}
           </form>
 
-          {(() => {
-            const sets: [string, typeof shown][] = groups
-              ? [
-                  ["Dịch vụ sửa chữa", shown.filter((s) => !isUpgrade(s.title))],
-                  ["Dịch vụ nâng cấp", shown.filter((s) => isUpgrade(s.title))],
-                ]
-              : [["Dịch vụ", shown]];
-            // Split halves share one column count so both rows of tiles are the same size.
-            const half = {
-              "--shortcut-columns": Math.max(...sets.map(([, l]) => l.length)),
-            } as React.CSSProperties;
-            const rows = sets.map(([title, items]) => (
-              <div className="home-shortcuts-group" key={title}>
-                <div className="home-shortcuts-head">
-                  <h2>{title}</h2>
-                  <Link href="/dich-vu">Xem tất cả</Link>
-                </div>
-                <ul className="home-shortcuts-tiles" style={groups === "split" ? half : columns}>
-                  {items.map((s) => (
-                    <ShortcutTile
-                      key={s.slug}
-                      href={"/dich-vu/" + s.slug}
-                      title={s.title}
-                      image={"shortcutImage" in s ? s.shortcutImage : undefined}
-                      icon={"icon" in s ? s.icon : undefined}
-                      fallback={bundledServiceIcon(s.slug) || defaultServiceIcon}
-                    />
-                  ))}
-                </ul>
-              </div>
-            ));
-            return groups === "split" ? <div className="home-shortcuts-split">{rows}</div> : rows;
-          })()}
-
-          {categories.length > 0 && (
-            <div className="home-shortcuts-group home-shortcuts-group--line">
-              <div className="home-shortcuts-head">
-                <h2>Phụ kiện</h2>
-                <Link href="/phu-kien">Xem tất cả</Link>
-              </div>
-              <ul className="home-shortcuts-tiles" style={columns}>
-                {categories.map((c) => (
-                  <ShortcutTile
-                    key={c.id}
-                    href={"/phu-kien/" + c.slug}
-                    title={c.name}
-                    image={c.image}
-                    fallback={defaultAccessoryIcon}
-                  />
+          {current && (
+            <div className="home-shortcuts-tabbed">
+              <div
+                className="home-shortcuts-tabs"
+                role="tablist"
+                aria-label="Nhóm dịch vụ"
+                onKeyDown={tabKey}
+              >
+                {tabs.map((t, i) => (
+                  <button
+                    key={t.label}
+                    type="button"
+                    role="tab"
+                    id={`${listId}-tab-${i}`}
+                    aria-selected={t === current}
+                    aria-controls={`${listId}-panel-${i}`}
+                    tabIndex={t === current ? 0 : -1}
+                    onClick={() => setTab(i)}
+                  >
+                    <span className="home-shortcuts-tab-long">{t.label}</span>
+                    <span className="home-shortcuts-tab-short">{t.short}</span>
+                  </button>
                 ))}
-              </ul>
+              </div>
+              {/* Every panel is laid out in the same cell, so the card keeps the tallest tab's height. */}
+              <div className="home-shortcuts-panels">
+                {tabs.map((t, i) => (
+                  <div
+                    key={t.label}
+                    role="tabpanel"
+                    id={`${listId}-panel-${i}`}
+                    aria-labelledby={`${listId}-tab-${i}`}
+                    className={t === current ? undefined : "is-inactive"}
+                    inert={t !== current}
+                  >
+                    <ul className="home-shortcuts-tiles" style={columns}>
+                      {t.tiles}
+                    </ul>
+                    <Link className="home-shortcuts-more" href={t.href}>
+                      Xem tất cả <Icon name="chevron" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

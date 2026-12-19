@@ -1288,41 +1288,11 @@ body:has(.home-page) {
   text-align: left;
   cursor: pointer;
 }
-.home-page .home-shortcuts-group {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-/* Group titles use the site's heading font so they read apart from the Inter tile names. */
-.home-page .home-shortcuts-group h2 {
-  margin: 0;
-  color: var(--text-primary);
-  font:
-    700 22px/1.2 "Barlow Condensed",
-    "Arial Narrow",
-    sans-serif;
-  letter-spacing: normal;
-}
-.home-page .home-shortcuts-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-.home-page .home-shortcuts-head a {
-  color: var(--brand-red);
-  font-size: 14px;
-  font-weight: 600;
-}
 /* Tablets: as many 96px+ columns as fit; both rows get the same tracks, so they still line up. */
 @media (min-width: 810px) and (max-width: 1199.98px) {
   .home-page .home-shortcuts-tiles {
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   }
-}
-/* No divider: a slightly larger gap than search → services keeps the two rows apart. */
-.home-page .home-shortcuts-group--line {
-  margin-top: 4px;
 }
 .home-page .home-shortcuts-tiles {
   display: grid;
@@ -1393,57 +1363,92 @@ body:has(.home-page) {
   box-shadow: inset 0 0 0 1.5px var(--brand-red);
   transform: translateY(-2px);
 }
-/* Grouped services (demo): smaller tiles and gaps so three groups stay about as tall as two. */
-.home-page .home-shortcuts-card--compact {
-  gap: 20px;
-  padding: 24px 28px 28px;
-}
-.home-page .home-shortcuts-card--compact .home-shortcuts-group {
-  gap: 12px;
-}
-.home-page .home-shortcuts-card--compact .home-shortcuts-group h2 {
-  font-size: 20px;
-}
-.home-page .home-shortcuts-card--compact .home-shortcuts-tiles {
-  gap: 14px 10px;
-}
-.home-page .home-shortcuts-card--compact .home-shortcuts-tiles a {
-  gap: 8px;
-  font-size: 13px;
-}
-.home-page .home-shortcuts-card--compact .home-shortcuts-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-}
-.home-page .home-shortcuts-card--compact .home-shortcuts-icon .icon {
-  width: 24px;
-  height: 24px;
-}
-/* Repair | upgrade side by side, split by the card's thin border colour. */
-.home-page .home-shortcuts-split {
+/* Service/accessory tabs: one row of tiles under Sửa chữa / Nâng cấp / Phụ kiện. */
+.home-page .home-shortcuts-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-light);
 }
-.home-page .home-shortcuts-split > .home-shortcuts-group:first-child {
-  padding-right: 28px;
+.home-page .home-shortcuts-tabs button {
+  margin-bottom: -1px;
+  padding: 12px 8px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color 180ms,
+    border-color 180ms;
 }
-.home-page .home-shortcuts-split > .home-shortcuts-group + .home-shortcuts-group {
-  padding-left: 28px;
-  border-left: 1px solid var(--border-light);
+.home-page .home-shortcuts-tabs button:hover,
+.home-page .home-shortcuts-tabs button[aria-selected="true"] {
+  color: var(--brand-red);
+}
+.home-page .home-shortcuts-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--brand-red);
+}
+.home-page .home-shortcuts-tab-short {
+  display: none;
+}
+.home-page .home-shortcuts-panels {
+  display: grid;
+}
+.home-page .home-shortcuts-panels > * {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+}
+/* "Xem tất cả" sits at the bottom of every tab, in the same place. */
+.home-page .home-shortcuts-panels .home-shortcuts-more {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.home-page .home-shortcuts-panels > .is-inactive {
+  visibility: hidden;
+}
+.home-page .home-shortcuts-more {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 16px;
+  color: var(--brand-red);
+  font-size: 14px;
+  font-weight: 600;
+}
+.home-page .home-shortcuts-more .icon {
+  width: 16px;
+  height: 16px;
+  transform: rotate(-90deg);
 }
 @media (max-width: 809.98px) {
-  .home-page .home-shortcuts-split {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+  .home-page .home-shortcuts-tabs button {
+    font-size: 15px;
   }
-  .home-page .home-shortcuts-split > .home-shortcuts-group:first-child {
-    padding-right: 0;
+  .home-page .home-shortcuts-tab-long {
+    display: none;
   }
-  .home-page .home-shortcuts-split > .home-shortcuts-group + .home-shortcuts-group {
-    padding-left: 0;
-    border-left: 0;
+  .home-page .home-shortcuts-tab-short {
+    display: inline;
+  }
+  /* Phones: at most two rows of three; more tiles scroll sideways (the shared fade and snap stay). */
+  .home-page .home-shortcuts-tabbed .home-shortcuts-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 8px;
+  }
+  /* Seven or more: fill column by column so it stays two rows and the rest scrolls into view. */
+  .home-page .home-shortcuts-tabbed .home-shortcuts-tiles:has(> li:nth-child(7)) {
+    grid-template-rows: repeat(2, auto);
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 16px) / 3);
   }
 }
 @media (max-width: 809.98px) {
@@ -1502,9 +1507,6 @@ body:has(.home-page) {
   }
   .home-page .home-shortcuts-tiles a {
     font-size: 13px;
-  }
-  .home-page .home-shortcuts-group h2 {
-    font-size: 20px;
   }
   .home-page .home-shortcuts-icon {
     width: 56px;
