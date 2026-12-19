@@ -15,10 +15,20 @@ const nextConfig: NextConfig = {
   },
   rewrites() {
     const backend = process.env.API_INTERNAL_URL || "http://127.0.0.1:4002";
-    return ["admin", "public"].map((area) => ({
-      source: `/api/v1/${area}/:path*`,
-      destination: `${backend}/api/v1/${area}/:path*`,
-    }));
+    return {
+      beforeFiles: [
+        {
+          source: "/phu-kien",
+          has: [{ type: "query" as const, key: "danh-muc" }],
+          destination: "/api/accessory-category",
+        },
+      ],
+      afterFiles: ["admin", "public"].map((area) => ({
+        source: `/api/v1/${area}/:path*`,
+        destination: `${backend}/api/v1/${area}/:path*`,
+      })),
+      fallback: [],
+    };
   },
   redirects() {
     return [
