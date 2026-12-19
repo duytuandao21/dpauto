@@ -13,69 +13,94 @@ export const OFFLINE = "Website đang cập nhật. Vui lòng quay lại sau ít
 export const CMS_TAG = "cms";
 // `next build` prerenders a few static pages (the 404 page) and may run without the backend.
 const building = process.env.NEXT_PHASE === "phase-production-build";
+const backend = () => process.env.API_INTERNAL_URL || "http://127.0.0.1:4002";
+
+class FeedHttpError extends Error {
+  constructor(readonly status: number) {
+    super("Không tải được nội dung website. Vui lòng thử lại sau.");
+  }
+}
+/** Fetches and checks one feed; unreachable backend → OFFLINE (the maintenance page, never the template content). */
+async function loadFeed(url: string, init: RequestInit): Promise<Feed> {
+  let r!: Response, value: { data?: Partial<Feed> } | undefined;
+  try {
+    r = await fetch(url, { ...init, signal: AbortSignal.timeout(5000) });
+    // Inside the try: the timeout can also fire while a multi-MB body is still streaming.
+    if (r.ok) value = await r.json();
+  } catch (e) {
+    console.warn(
+      `[public-cms] Không kết nối được backend ${backend()}:`,
+      (e as Error & { cause?: Error }).cause?.message || (e as Error).message,
+    );
+    throw new Error(OFFLINE);
+  }
+  if (!r.ok) {
+    console.warn(`[public-cms] Backend ${backend()} trả lỗi HTTP ${r.status}`);
+    throw new FeedHttpError(r.status);
+  }
+  if (!Array.isArray(value?.data?.items))
+    throw new Error("Nội dung website không hợp lệ.");
+  return { items: value.data.items, assets: value.data.assets || {} };
+}
+
+// The live feed can exceed Next's 2 MB fetch-cache limit, which made every render fetch and parse it again.
+// One parsed copy per server process is kept here instead; /api/revalidate clears it on CMS writes.
+const LIVE_MS = 60_000;
+const mem = globalThis as typeof globalThis & {
+  __dpFeed?: { feed: Feed; at: number };
+  __dpFeedLoad?: Promise<Feed>;
+  __dpFeedGen?: number;
+};
+/** Drops the in-memory copy; a load already in flight is not stored (it may predate the CMS write). */
+export function clearLiveFeed() {
+  mem.__dpFeedGen = (mem.__dpFeedGen || 0) + 1;
+  mem.__dpFeed = mem.__dpFeedLoad = undefined;
+}
+function liveFeed(): Promise<Feed> {
+  const hit = mem.__dpFeed,
+    gen = mem.__dpFeedGen || 0;
+  // No stale fallback on errors: a down backend shows the maintenance page, not an old copy.
+  if (hit && Date.now() - hit.at < LIVE_MS) return Promise.resolve(hit.feed);
+  if (!mem.__dpFeedLoad) {
+    // Concurrent renders share one request.
+    const load: Promise<Feed> = loadFeed(`${backend()}/api/v1/public/content`, {
+      next: { tags: [CMS_TAG], revalidate: 300 },
+    })
+      .then((feed) => {
+        if (mem.__dpFeedGen === gen) mem.__dpFeed = { feed, at: Date.now() };
+        return feed;
+      })
+      .finally(() => {
+        if (mem.__dpFeedLoad === load) mem.__dpFeedLoad = undefined;
+      });
+    mem.__dpFeedLoad = load;
+  }
+  return mem.__dpFeedLoad;
+}
+
 /** Published website content; in Next draft mode (admin preview) the latest drafts instead. */
 export const publicFeed = cache(
   async (): Promise<Feed & { preview: boolean }> => {
     if (process.env.NEXT_PUBLIC_API_ENABLED !== "true") throw new Error(OFFLINE);
-    const origin = process.env.API_INTERNAL_URL || "http://127.0.0.1:4002";
     let token: string | undefined;
     try {
       if ((await draftMode()).isEnabled)
         token = (await cookies()).get(PREVIEW_COOKIE)?.value;
     } catch {}
-    // shortcut: SSR reads share the backend IP read limit, configure trusted proxy handling before high-traffic deployment.
-    let r: Response;
     try {
-      r = await fetch(
-        token
-          ? `${origin}/api/v1/public/cms/preview?token=${encodeURIComponent(token)}`
-          : `${origin}/api/v1/public/content`,
-        // Live content is cached and cleared by the backend via /api/revalidate on CMS writes;
-        // the 5-minute expiry also lets scheduled articles and ended promotions change on time.
-        token
-          ? { cache: "no-store", signal: AbortSignal.timeout(5000) }
-          : {
-              next: { tags: [CMS_TAG], revalidate: 300 },
-              signal: AbortSignal.timeout(5000),
-            },
-      );
-    } catch (e) {
-      // Backend unreachable (stopped, restarting, timeout): the maintenance page, never the template content.
-      console.warn(
-        `[public-cms] Không kết nối được backend ${origin}:`,
-        (e as Error & { cause?: Error }).cause?.message || (e as Error).message,
-      );
-      if (building) return { items: [], assets: {}, preview: false };
-      throw new Error(OFFLINE);
-    }
-    if (!r.ok) {
-      // An expired preview link falls back to the live website instead of an error page.
-      if (token && r.status === 403) {
-        const live = await fetch(`${origin}/api/v1/public/content`, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(5000),
-        });
-        if (live.ok) {
-          const v = await live.json();
-          return {
-            items: v.data.items,
-            assets: v.data.assets || {},
-            preview: false,
-          };
+      if (token)
+        try {
+          const url = `${backend()}/api/v1/public/cms/preview?token=${encodeURIComponent(token)}`;
+          return { ...(await loadFeed(url, { cache: "no-store" })), preview: true };
+        } catch (e) {
+          // An expired preview link falls back to the live website instead of an error page.
+          if (!(e instanceof FeedHttpError && e.status === 403)) throw e;
         }
-      }
-      console.warn(`[public-cms] Backend ${origin} trả lỗi HTTP ${r.status}`);
+      return { ...(await liveFeed()), preview: false };
+    } catch (e) {
       if (building) return { items: [], assets: {}, preview: false };
-      throw new Error("Không tải được nội dung website. Vui lòng thử lại sau.");
+      throw e;
     }
-    const value = await r.json();
-    if (!Array.isArray(value?.data?.items))
-      throw new Error("Nội dung website không hợp lệ.");
-    return {
-      items: value.data.items,
-      assets: value.data.assets || {},
-      preview: !!token,
-    };
   },
 );
 export const publicContent = async (): Promise<PublicDocument[]> =>

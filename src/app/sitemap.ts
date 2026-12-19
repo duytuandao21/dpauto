@@ -9,6 +9,9 @@ import {
 } from "@/lib/site-content";
 import { promotionIndexable, sitePromotions } from "@/lib/promotions";
 
+// Same expiry as the public pages: the feed may come from process memory (no tagged fetch).
+export const revalidate = 300;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = process.env.NEXT_PUBLIC_SITE_URL;
   if (!origin) return [];

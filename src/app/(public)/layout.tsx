@@ -21,6 +21,10 @@ import {
   siteSettings,
 } from "@/lib/site-content";
 
+// The CMS feed may come from process memory (no tagged fetch), so pages need their own expiry:
+// scheduled articles and ended promotions still change on time. CMS writes revalidate at once.
+export const revalidate = 300;
+
 function pageAssets(feed: Feed): Feed["assets"] {
   const ids = JSON.stringify(
     feed.items.filter((d) => d.kind === "PAGE" && !d.withdrawn).map((d) => d.payload),
