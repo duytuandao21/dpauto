@@ -58,7 +58,8 @@ export function clearLiveFeed() {
 }
 function liveFeed(): Promise<Feed> {
   const hit = mem.__dpFeed,
-    gen = mem.__dpFeedGen || 0;
+    // Initialised here: `undefined === 0` would never store the first load.
+    gen = (mem.__dpFeedGen ??= 0);
   // No stale fallback on errors: a down backend shows the maintenance page, not an old copy.
   if (hit && Date.now() - hit.at < LIVE_MS) return Promise.resolve(hit.feed);
   if (!mem.__dpFeedLoad) {
