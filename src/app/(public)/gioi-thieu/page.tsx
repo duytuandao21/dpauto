@@ -5,9 +5,11 @@ import { publicFeed, publicPage, publicMetadata } from "@/lib/public-cms";
 import { pageDefaults } from "@/lib/page-defaults";
 import { image, section, type Feed } from "@/lib/site-content";
 import { notFound } from "next/navigation";
+import { PageJsonLd } from "@/components/seo/page-json-ld";
+import { pageDefaultsFor } from "@/lib/page-seo";
 
 export const generateMetadata = (): Promise<Metadata> =>
-  publicMetadata("/about", { title: "Giới thiệu DPAuto" });
+  publicMetadata("/about", pageDefaultsFor("/about"));
 
 type Img = { src: string; alt: string; assetId?: string } | null | undefined;
 type Part = keyof typeof pageDefaults.about.parts;
@@ -42,6 +44,7 @@ export default async function AboutPage() {
   const feed = await publicFeed();
   return (
     <div className="about-page">
+      <PageJsonLd path="/about" />
       <AboutBanner />
       <AboutContent
         story={block(feed, "story")}

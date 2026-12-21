@@ -147,8 +147,7 @@ function ServiceForm({
       .catch(() => setOldSeo(null));
   }, [docKey]);
   const seoTitle =
-    (payload.seoTitle || defaultSeoTitle(String(payload.title || ""))) +
-    " | DPAuto";
+    (payload.seoTitle || defaultSeoTitle(String(payload.title || "")));
   const seoDescription = String(
     payload.seoDescription || payload.description || "",
   );
@@ -603,7 +602,7 @@ export function NewsEditor({ slug }: { slug: string | null }) {
         const key = slug || slugify(String(payload.title || ""));
         const checks = seoChecks({
           keyword: payload.seoKeyword,
-          title: (payload.seoTitle || String(payload.title || "")) + " | DPAuto",
+          title: (payload.seoTitle || String(payload.title || "")),
           description: String(
             payload.seoDescription || payload.description || "",
           ),
@@ -926,7 +925,7 @@ export function AccessoryEditor({ slug }: { slug: string | null }) {
         const key = slug || slugify(String(payload.name || ""));
         const checks = productSeoChecks({
           keyword: payload.seoKeyword,
-          title: (payload.seoTitle || String(payload.name || "")) + " | DPAuto",
+          title: (payload.seoTitle || String(payload.name || "")),
           description: String(
             payload.seoDescription || payload.description || "",
           ),

@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { publicMetadata } from "@/lib/public-cms";
+import { PageJsonLd } from "@/components/seo/page-json-ld";
+import { pageDefaultsFor } from "@/lib/page-seo";
 export const generateMetadata = (): Promise<Metadata> =>
-  publicMetadata("/chinh-sach-dat-lich", { title: "Thông tin đặt lịch" });
+  publicMetadata("/chinh-sach-dat-lich", pageDefaultsFor("/chinh-sach-dat-lich"));
 export default function BookingNoticePage() {
   return (
     <section className="legal-page">
+      <PageJsonLd path="/chinh-sach-dat-lich" />
       <div className="legal-reading">
         <header className="legal-header">
           <div className="rich-content legal-heading">

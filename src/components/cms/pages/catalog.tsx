@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { defaultCatalog, defaultVehicles } from "@/lib/cms-defaults";
 import { catalogId } from "@/lib/accessories";
@@ -136,7 +137,10 @@ export function CatalogEditor() {
 
 /** One category's landing page, saved inside the catalogue document (published with it). */
 export function CategoryPageEditor({ id }: { id: string }) {
-  const [tab, setTab] = useState<"info" | "body" | "faq" | "seo">("info");
+  const [tab, setTab] = useState<"info" | "body" | "faq" | "seo">(
+    // Admin › SEO links straight to the SEO tab.
+    useSearchParams().get("tab") === "seo" ? "seo" : "info",
+  );
   return (
     <DocumentEditor
       kind="CATALOG"
@@ -166,7 +170,7 @@ export function CategoryPageEditor({ id }: { id: string }) {
         const slug = c.slug || catalogId(c.name);
         const checks = seoChecks({
           keyword: c.seoKeyword,
-          title: (c.seoTitle || defaultSeoTitle(c.name)) + " | DPAuto",
+          title: (c.seoTitle || defaultSeoTitle(c.name)),
           description: String(c.seoDescription || c.intro || ""),
           slug,
           body: c.body,

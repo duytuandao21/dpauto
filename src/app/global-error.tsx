@@ -9,7 +9,7 @@ export default function GlobalError() {
   return (
     <html lang="vi">
       <body className="dpauto-theme">
-        <title>Website đang cập nhật | DPAuto</title>
+        <title>Website đang cập nhật</title>
         <Maintenance />
       </body>
     </html>

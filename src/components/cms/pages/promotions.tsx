@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { defaultServices } from "@/lib/cms-defaults";
 import { promotionStatus, promotionWhen } from "@/lib/promotion-dates";
@@ -86,7 +87,10 @@ function LinesField({
 }
 
 export function PromotionEditor({ slug }: { slug: string | null }) {
-  const [tab, setTab] = useState<"info" | "offer" | "body" | "faq" | "seo">("info");
+  const [tab, setTab] = useState<"info" | "offer" | "body" | "faq" | "seo">(
+    // Admin › SEO links straight to the SEO tab.
+    useSearchParams().get("tab") === "seo" ? "seo" : "info",
+  );
   const { rows: services } = useRows("SERVICE", defaultServices);
   return (
     <DocumentEditor
@@ -103,7 +107,7 @@ export function PromotionEditor({ slug }: { slug: string | null }) {
         const chosen = (p.services || []) as string[];
         const checks = seoChecks({
           keyword: p.seoKeyword,
-          title: (p.seoTitle || `${p.title || ""} – Khuyến mãi`) + " | DPAuto",
+          title: (p.seoTitle || `${p.title || ""} – Khuyến mãi`),
           description: String(p.seoDescription || p.description || ""),
           slug: slug || "",
           body: p.body,

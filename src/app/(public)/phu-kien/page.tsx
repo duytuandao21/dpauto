@@ -6,13 +6,11 @@ import { FAQ } from "@/components/sections/faq";
 import { publicFeed, publicMetadata } from "@/lib/public-cms";
 import { pageDefaults } from "@/lib/page-defaults";
 import { accessoryCards, section, siteAccessories } from "@/lib/site-content";
+import { PageJsonLd } from "@/components/seo/page-json-ld";
+import { pageDefaultsFor } from "@/lib/page-seo";
 
 export const generateMetadata = (): Promise<Metadata> =>
-  publicMetadata("/phu-kien", {
-    title: "Phụ kiện ô tô",
-    description:
-      "Camera hành trình, màn hình Android, Android Box và cảm biến áp suất lốp đang có tại cửa hàng.",
-  });
+  publicMetadata("/phu-kien", pageDefaultsFor("/phu-kien"));
 // Old ?danh-muc=<name> links are redirected by app/api/accessory-category (no searchParams here, so the page is cached).
 export default async function AccessoriesPage() {
   const feed = await publicFeed();
@@ -24,6 +22,7 @@ export default async function AccessoriesPage() {
   // Reuses the homepage look: every accessories/section style is scoped to .home-page.
   return (
     <div className="home-page accessories-page" lang="vi">
+      <PageJsonLd path="/phu-kien" />
       <AccessoriesCatalog accessories={accessoryCards(siteAccessories(feed))} />
       {items.length > 0 && (
         <FAQ items={items} description="" />

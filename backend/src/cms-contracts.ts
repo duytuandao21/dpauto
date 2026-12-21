@@ -43,7 +43,7 @@ export const pageKeys = [
 // Lowercase ASCII letters, digits and single hyphens only.
 export const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const seoPath =
-  /^(\/|\/(news|services|dich-vu|khuyen-mai)(\/[a-z0-9]+(?:-[a-z0-9]+)*)?|\/(about|contact|privacy|terms|our-work|phu-kien|chinh-sach-dat-lich))$/;
+  /^(\/|\/(news|services|dich-vu|khuyen-mai)(\/[a-z0-9]+(?:-[a-z0-9]+)*)?|\/(about|contact|privacy|terms|our-work|phu-kien|chinh-sach-dat-lich|tra-cuu))$/;
 
 const str = (n: number) => z.string().trim().max(n);
 const opt = (n: number) => str(n).optional();
@@ -455,11 +455,14 @@ const navigation = z.strictObject({
     .max(6)
     .default([]),
 });
+// Fixed pages (/, /about…); empty title/description = the page's built-in default.
 const seo = z.strictObject({
   ...legacy,
-  title: str(180).min(1),
+  title: str(180).default(""),
   description: str(500).default(""),
   image: image.nullable().optional(),
+  seoKeyword: seoFields.seoKeyword,
+  seoSchema: seoFields.seoSchema,
 });
 // Accessory brands (with filter logos) and categories; products reference them by id.
 const catalogEntry = { id: z.string().max(60).regex(slug), name: str(80).min(1) };

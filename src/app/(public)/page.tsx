@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Hero } from "@/components/sections/hero";
 import { HomeShortcuts } from "@/components/sections/home-shortcuts";
 import { HomeIntro } from "@/components/sections/home-intro";
@@ -26,14 +25,10 @@ import {
   publicArticles,
   publicMetadata,
 } from "@/lib/public-cms";
+import { PageJsonLd } from "@/components/seo/page-json-ld";
+import { pageDefaultsFor } from "@/lib/page-seo";
 
-const fallbackMetadata: Metadata = {
-  title: "Chăm sóc ô tô chuyên nghiệp",
-  description:
-    "Dịch vụ chăm sóc ô tô, vệ sinh nội thất, hiệu chỉnh sơn, phủ ceramic và dán phim bảo vệ tại DPAuto.",
-};
-
-export const generateMetadata = () => publicMetadata("/", fallbackMetadata);
+export const generateMetadata = () => publicMetadata("/", pageDefaultsFor("/"));
 export default async function HomePage() {
   const documents = await publicContent(),
     news = await publicArticles();
@@ -49,6 +44,7 @@ export default async function HomePage() {
     cta = section("home.cta");
   return (
     <div className="home-page" lang="vi">
+      <PageJsonLd path="/" />
       {!hero?.withdrawn &&
         !(hero?.payload as { hidden?: boolean } | null)?.hidden && (
           <Hero copy={hero?.payload} />

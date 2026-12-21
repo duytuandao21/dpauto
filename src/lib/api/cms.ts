@@ -35,6 +35,8 @@ export type CmsPayload = {
   noindex: boolean;
   category: string;
   date?: string;
+  /** SEO documents of fixed pages: extra JSON-LD typed in Admin › SEO. */
+  seoSchema?: string;
   /** Present only in the public feed: the resolved image for imageId. */
   image?: CmsAsset;
 };

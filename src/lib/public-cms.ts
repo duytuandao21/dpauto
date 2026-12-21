@@ -132,13 +132,22 @@ export async function publicMetadata(
       d.key === (path === "/" ? "home.hero" : path.slice(1)) &&
       !d.withdrawn,
   );
+  // The home banner's headline is not a search title, so "/" only uses its own SEO setting.
   const d =
       content.find((d) => d.kind === "SEO" && d.key === path && !d.withdrawn) ||
-      page,
+      (path === "/" ? undefined : page),
     p = d?.payload;
   // Canonical = the public URL without query (filters, tracking); pages with their own set it after.
   const canonical = { alternates: { canonical: localPath(path) } };
-  if (!p) return { ...canonical, ...fallback };
+  const hidden =
+    !!page?.payload?.noindex ||
+    (typeof fallback.robots === "object" && fallback.robots?.index === false);
+  if (!p)
+    return {
+      ...canonical,
+      ...fallback,
+      ...(hidden ? { robots: { index: false, follow: true } } : {}),
+    };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const value = (p as any).image?.src
     ? resolveImage((p as any).image, feed.assets)
@@ -146,24 +155,19 @@ export async function publicMetadata(
   const image = value
     ? { src: value.media?.og || value.src, alt: value.alt }
     : cmsImage(p);
+  // Fields left empty keep the page's own default instead of dropping it.
+  const title = p.title || fallback.title,
+    description = p.description || fallback.description;
   return {
     ...canonical,
     ...fallback,
-    title: p.title,
-    description: p.description,
-    robots: {
-      index:
-        !p.noindex &&
-        !page?.payload?.noindex &&
-        !(
-          typeof fallback.robots === "object" &&
-          fallback.robots?.index === false
-        ),
-      follow: true,
-    },
+    title,
+    description,
+    robots: { index: !p.noindex && !hidden, follow: true },
     openGraph: {
-      title: p.title,
-      description: p.description,
+      ...fallback.openGraph,
+      ...(typeof title === "string" ? { title } : {}),
+      ...(description ? { description } : {}),
       ...(image ? { images: [image.src] } : {}),
     },
   };

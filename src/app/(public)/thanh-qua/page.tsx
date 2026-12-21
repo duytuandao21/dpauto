@@ -6,13 +6,16 @@ import {
   WorkBanner,
   WorkFinalCTA,
 } from "@/components/sections/our-work-motion";
+import { PageJsonLd } from "@/components/seo/page-json-ld";
+import { pageDefaultsFor } from "@/lib/page-seo";
 
 export const generateMetadata = (): Promise<Metadata> =>
-  publicMetadata("/our-work", { title: "Thành quả" });
+  publicMetadata("/our-work", pageDefaultsFor("/our-work"));
 export default async function OurWorkPage() {
   const projects = siteProjects(await publicFeed());
   return (
     <div className="our-work-page">
+      <PageJsonLd path="/our-work" />
       <WorkBanner pageKey="our-work" />
       {projects.length > 0 && (
         <section className="light projects-section">

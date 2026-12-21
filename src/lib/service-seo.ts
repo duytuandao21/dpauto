@@ -8,7 +8,7 @@ type Node = {
   content?: Node[];
 };
 
-/** Title used when the admin leaves "Tiêu đề SEO" empty; the site template adds "| DPAuto". */
+/** Title used when the admin leaves "Tiêu đề SEO" empty. */
 export function defaultSeoTitle(title: string, year = new Date().getFullYear()) {
   return `${title} – Bảng giá ${year}`;
 }
@@ -94,6 +94,29 @@ export function seoChecks(input: {
   if (input.hasBanner !== undefined)
     checks.push({ ok: input.hasBanner, text: "Có ảnh banner riêng" });
   return checks;
+}
+
+/** Advisory checklist for fixed pages (Admin › SEO): their content is built in, so only the search snippet is checked. */
+export function pageSeoChecks(input: {
+  keyword?: string;
+  title: string;
+  description: string;
+  hasImage: boolean;
+}): SeoCheck[] {
+  const k = fold(input.keyword || "");
+  const t = input.title.length,
+    d = input.description.length;
+  return [
+    { ok: t >= 30 && t <= 60, text: `Tiêu đề ${t} ký tự (nên 30–60)` },
+    { ok: d >= 70 && d <= 160, text: `Mô tả ${d} ký tự (nên 70–160)` },
+    ...(k
+      ? [
+          { ok: fold(input.title).includes(k), text: "Từ khoá có trong tiêu đề SEO" },
+          { ok: fold(input.description).includes(k), text: "Từ khoá có trong mô tả" },
+        ]
+      : [{ ok: false, text: "Chưa nhập từ khoá chính" }]),
+    { ok: input.hasImage, text: "Có ảnh khi chia sẻ riêng" },
+  ];
 }
 
 /** Advisory checklist shown in the accessory editor; nothing here blocks saving. */

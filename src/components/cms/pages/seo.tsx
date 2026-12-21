@@ -33,24 +33,18 @@ import {
 } from "../data";
 import {
   defaultSeoTitle,
+  pageSeoChecks,
   parseJsonLd,
   stripScriptTag,
   type SeoCheck,
 } from "@/lib/service-seo";
+import { pageSeo, siteDescription } from "@/lib/page-seo";
+import { catalogId } from "@/lib/accessories";
+import { useCatalog } from "./catalog";
 
-const fixed: [string, string][] = [
-  ["/", "Trang chủ"],
-  ["/services", "Dịch vụ"],
-  ["/phu-kien", "Phụ kiện"],
-  ["/khuyen-mai", "Khuyến mãi"],
-  ["/our-work", "Thành quả"],
-  ["/news", "Tin tức"],
-  ["/about", "Giới thiệu"],
-  ["/contact", "Liên hệ"],
-  ["/privacy", "Chính sách bảo mật"],
-  ["/terms", "Điều khoản sử dụng"],
-  ["/chinh-sach-dat-lich", "Chính sách đặt lịch"],
-];
+/** Public URL of an SEO key: old English paths and "/services" map to their Vietnamese pages. */
+const publicUrl = (path: string) =>
+  localPath(path.replace(/^\/services(?=\/|$)/, "/dich-vu"));
 /** Domain shown in the Google preview: the public site's, as set at build time. */
 const siteHost = (() => {
   try {
@@ -96,77 +90,59 @@ export function Serp({
   );
 }
 
+// SEO documents of fixed pages store title/description/image; SeoFields edits seoTitle/….
+const seoKeys: Record<string, string> = {
+  seoTitle: "title",
+  seoDescription: "description",
+  seoImage: "image",
+};
+
 function SeoEditor({ path }: { path: string }) {
+  const def = pageSeo[path];
+  const defaultTitle = def?.title || "DPAuto",
+    defaultDescription = def?.description || siteDescription;
   return (
     <DocumentEditor
       kind="SEO"
       docKey={path}
       hideToggle={false}
       back={{ href: "/admin/seo", label: "SEO" }}
-      title={() => `SEO ${localPath(path)}`}
+      title={() => `SEO ${def?.label || publicUrl(path)}`}
       description="Tiêu đề và mô tả hiển thị trên Google, Facebook, Zalo khi chia sẻ link."
       defaults={null}
-      previewPath={() => localPath(path)}
-      side={({ payload }) => (
-        <Card title="Xem trước trên Google">
-          <Serp
-            path={path}
-            title={payload.title}
-            description={payload.description}
-          />
-          <div className="cms-stack-sm" style={{ marginTop: 12 }}>
-            {score(payload.title, payload.description).map((i) => (
-              <Badge key={i} tone="warn">
-                {i}
-              </Badge>
-            ))}
-            {!score(payload.title, payload.description).length && (
-              <Badge tone="success">Độ dài phù hợp</Badge>
-            )}
-          </div>
-        </Card>
-      )}
+      previewPath={() => publicUrl(path)}
       render={({ payload, set, disabled }) => (
         <Card title="Thông tin SEO">
           <div className="cms-form-grid">
-            <Field
-              label={`Tiêu đề SEO (${(payload.title || "").length}/60)`}
-              wide
-            >
-              <Input
-                required
-                maxLength={180}
-                disabled={disabled}
-                value={payload.title || ""}
-                onChange={(e) => set({ title: e.target.value })}
-              />
-            </Field>
-            <Field
-              label={`Mô tả (${(payload.description || "").length}/160)`}
-              wide
-            >
-              <Textarea
-                maxLength={500}
-                disabled={disabled}
-                value={payload.description || ""}
-                onChange={(e) => set({ description: e.target.value })}
-              />
-            </Field>
-            <ImageField
-              label="Ảnh khi chia sẻ (Facebook, Zalo)"
-              help="Nên dùng ảnh ngang; hệ thống tự tạo bản 1200×630."
-              value={payload.image}
+            <SeoFields
+              value={{
+                ...payload,
+                seoTitle: payload.title,
+                seoDescription: payload.description,
+                seoImage: payload.image,
+              }}
+              set={(patch) =>
+                set(
+                  Object.fromEntries(
+                    Object.entries(patch).map(([k, v]) => [seoKeys[k] || k, v]),
+                  ),
+                )
+              }
               disabled={disabled}
-              onChange={(image) => set({ image })}
+              path={publicUrl(path)}
+              defaultTitle={defaultTitle}
+              defaultDescription={defaultDescription}
+              checks={pageSeoChecks({
+                keyword: payload.seoKeyword,
+                title: (payload.title || defaultTitle),
+                description: payload.description || defaultDescription,
+                hasImage: !!payload.image,
+              })}
+              keywordExample="bảo dưỡng ô tô"
+              imageHelp="Nên dùng ảnh ngang; hệ thống tự tạo bản 1200×630."
+              autoSchema="thông tin doanh nghiệp trên mọi trang"
+              checklistHelp="Chỉ là gợi ý, không chặn việc lưu. Nội dung trang này nằm ở mục quản lý riêng của trang."
             />
-            <Field label="Lập chỉ mục" wide>
-              <Switch
-                label="Ẩn trang này khỏi Google (noindex)"
-                checked={!!payload.noindex}
-                disabled={disabled}
-                onChange={(noindex) => set({ noindex })}
-              />
-            </Field>
           </div>
         </Card>
       )}
@@ -176,6 +152,8 @@ function SeoEditor({ path }: { path: string }) {
 
 type SeoRow = {
   path: string;
+  /** Public URL shown in the table. */
+  url?: string;
   label: string;
   doc?: DocSummary;
   /** Services, products and articles keep their SEO in their own editor (tab "SEO"). */
@@ -193,16 +171,23 @@ export function SeoPage() {
     services = useDocuments("SERVICE"),
     news = useDocuments("NEWS"),
     products = useDocuments("ACCESSORY"),
+    promotions = useDocuments("PROMOTION"),
+    catalog = useCatalog(),
     [q, setQ] = useState("");
   const rows = useMemo(() => {
-    const paths = new Map<string, string>(fixed);
+    const paths = new Map<string, string>(
+      Object.entries(pageSeo).map(([p, d]) => [p, d.label]),
+    );
     for (const s of defaultServices)
       paths.set(`/services/${s.key}`, `Dịch vụ: ${s.payload.title}`);
+    // Deleted or withdrawn items are not on the website, so they have no SEO to set.
     for (const s of services.data)
-      paths.set(`/services/${s.key}`, `Dịch vụ: ${s.title}`);
+      if (!s.deleted && !s.withdrawn)
+        paths.set(`/services/${s.key}`, `Dịch vụ: ${s.title}`);
     for (const a of defaultArticles)
       paths.set(`/news/${a.key}`, `Tin: ${a.payload.title}`);
-    for (const a of news.data) paths.set(`/news/${a.key}`, `Tin: ${a.title}`);
+    for (const a of news.data)
+      if (!a.deleted && !a.withdrawn) paths.set(`/news/${a.key}`, `Tin: ${a.title}`);
     const rows: SeoRow[] = [...paths].map(([p, label]) => {
       const doc = docs.data.find((d) => d.key === p);
       // Services keep their SEO in the service itself (tab "SEO").
@@ -212,13 +197,14 @@ export function SeoPage() {
         const name = label.replace(/^Dịch vụ: /, "");
         return {
           path: p,
+          url: "/dich-vu/" + (s?.slug || key),
           label,
           doc,
           edit: `/admin/dich-vu/${key}?tab=seo`,
           badge: "Trong dịch vụ",
           title: s?.seoTitle,
           issues: score(
-            (s?.seoTitle || defaultSeoTitle(name)) + " | DPAuto",
+            (s?.seoTitle || defaultSeoTitle(name)),
             s?.seoDescription || s?.description,
           ),
         };
@@ -237,19 +223,54 @@ export function SeoPage() {
           badge: "Trong bài viết",
           title,
           issues: score(
-            (title || name) + " | DPAuto",
+            (title || name),
             s?.seoDescription || doc?.summary?.description || s?.description,
           ),
         };
       }
+      // Empty fields use the page's built-in title/description.
+      const def = pageSeo[p];
       return {
         path: p,
         label,
         doc,
-        title: doc?.title,
-        issues: doc ? score(doc.title, doc.summary?.description) : [],
+        title: doc?.title || undefined,
+        issues: score(
+          (doc?.title || def?.title || "DPAuto"),
+          doc?.summary?.description || def?.description || siteDescription,
+        ),
       };
     });
+    // Category pages and promotions keep their SEO in their own editor (tab "SEO").
+    for (const c of catalog?.categories || []) {
+      const slug = String(c.slug || catalogId(c.name));
+      rows.push({
+        path: "/phu-kien/" + slug,
+        label: `Danh mục phụ kiện: ${c.name}`,
+        edit: `/admin/thuong-hieu-danh-muc/${c.id}?tab=seo`,
+        badge: "Trong danh mục",
+        title: c.seoTitle,
+        issues: score(
+          (c.seoTitle || defaultSeoTitle(c.name)),
+          String(c.seoDescription || c.intro || ""),
+        ),
+      });
+    }
+    for (const d of promotions.data) {
+      if (d.deleted || d.withdrawn) continue;
+      const s = d.summary;
+      rows.push({
+        path: "/khuyen-mai/" + d.key,
+        label: `Khuyến mãi: ${d.title}`,
+        edit: `/admin/khuyen-mai/${d.key}?tab=seo`,
+        badge: "Trong khuyến mãi",
+        title: s?.seoTitle,
+        issues: score(
+          (s?.seoTitle || `${d.title} – Khuyến mãi`),
+          s?.seoDescription || s?.description,
+        ),
+      });
+    }
     // Products keep their SEO in the product itself (tab "SEO"); deleted or withdrawn ones are left out.
     const names = new Map<string, string>(
       defaultAccessories.map((a) => [a.key, String(a.payload.name || "")]),
@@ -267,13 +288,13 @@ export function SeoPage() {
         badge: "Trong sản phẩm",
         title: s?.seoTitle,
         issues: score(
-          (s?.seoTitle || name) + " | DPAuto",
+          (s?.seoTitle || name),
           s?.seoDescription || s?.description,
         ),
       });
     }
     return rows;
-  }, [docs.data, services.data, news.data, products.data]);
+  }, [docs.data, services.data, news.data, products.data, promotions.data, catalog]);
   if (path) return <SeoEditor key={path} path={path} />;
   const shown = rows.filter(
     (r) => !q || `${r.path} ${r.label}`.toLowerCase().includes(q.toLowerCase()),
@@ -342,7 +363,7 @@ export function SeoPage() {
                         <Link className="cms-cell-title" href={editHref(r)}>
                           <span>
                             <strong>{r.label}</strong>
-                            <small>{localPath(r.path)}</small>
+                            <small>{r.url || publicUrl(r.path)}</small>
                           </span>
                         </Link>
                       </td>
@@ -354,9 +375,7 @@ export function SeoPage() {
                         )}
                       </td>
                       <td>
-                        {!r.doc && !r.edit ? (
-                          <span className="cms-help">—</span>
-                        ) : r.issues.length ? (
+                        {r.issues.length ? (
                           <Badge tone="warn">{r.issues[0]}</Badge>
                         ) : (
                           <Badge tone="success">Tốt</Badge>
@@ -409,7 +428,7 @@ export function SeoFields({
   set: (patch: Payload) => void;
   disabled?: boolean;
   path: string;
-  /** Used when "Tiêu đề SEO" is empty; the site adds "| DPAuto". */
+  /** Used when "Tiêu đề SEO" is empty. */
   defaultTitle: string;
   defaultDescription: string;
   checks: SeoCheck[];
@@ -419,7 +438,7 @@ export function SeoFields({
   autoSchema: string;
   checklistHelp: string;
 }) {
-  const title = (value.seoTitle || defaultTitle) + " | DPAuto",
+  const title = (value.seoTitle || defaultTitle),
     description = String(value.seoDescription || defaultDescription || "");
   return (
     <>
@@ -428,7 +447,7 @@ export function SeoFields({
       </div>
       <Field
         label={`Tiêu đề SEO (${title.length}/60)`}
-        help={`Để trống sẽ tự dùng “${defaultTitle}”. Website tự thêm “| DPAuto” ở cuối.`}
+        help={`Để trống sẽ tự dùng “${defaultTitle}”.`}
         wide
       >
         <Input
