@@ -377,10 +377,12 @@ export const pageConfig: Record<PageKey, Config> = {
   "phu-kien": {
     label: "Trang Phụ kiện",
     icon: "package",
-    hint: "Tiêu đề, mô tả đầu trang và câu hỏi thường gặp.",
+    hint: "Tiêu đề, mô tả đầu trang, bài viết và câu hỏi thường gặp.",
     preview: "/phu-kien",
-    fields: ["title", "description", "items"],
+    fields: ["title", "description", "body", "items"],
+    labels: { body: "Bài viết" },
     help: {
+      body: "Hiển thị dưới danh sách sản phẩm, trên mục Câu hỏi thường gặp. Để trống thì không hiện.",
       items:
         "Hiển thị ở mục Câu hỏi thường gặp dưới danh sách sản phẩm. Xóa hết câu hỏi thì mục này ẩn.",
     },

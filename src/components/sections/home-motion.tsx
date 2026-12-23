@@ -108,12 +108,13 @@ export function HomeSectionHeading({
 }: {
   title: string;
   description?: string;
-  /** Page's main heading: keeps the h2 look, announced as level 1. */
+  /** Page's main heading: an h1 with the h2 look (home-reference.css). */
   pageTitle?: boolean;
 }) {
+  const Heading = pageTitle ? "h1" : "h2";
   return (
     <div className="section-heading">
-      <h2 aria-level={pageTitle ? 1 : undefined}>{title}</h2>
+      <Heading>{title}</Heading>
       {description && <p>{description}</p>}
     </div>
   );

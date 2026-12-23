@@ -17,9 +17,25 @@ body:has(.home-page) {
   margin-bottom: 54px;
   width: 100%;
 }
-.home-page .section-heading h2 {
+.home-page .section-heading :is(h1, h2) {
   max-width: 600px;
   text-wrap: balance;
+}
+/* Page title as h1 (/phu-kien, /tra-cuu): same sizes as the h2 it replaces (base.css, responsive.css). */
+.home-page .section-heading h1 {
+  font-size: 54px;
+  line-height: 1.05;
+  letter-spacing: -0.7px;
+}
+@media (max-width: 1199.98px) {
+  .home-page .section-heading h1 {
+    font-size: 44px;
+  }
+}
+@media (max-width: 809.98px) {
+  .home-page .section-heading h1 {
+    font-size: 36px;
+  }
 }
 .home-page .section-heading > p {
   width: 420px;
@@ -739,7 +755,7 @@ body:has(.home-page) {
     gap: 28px;
     margin-bottom: 40px;
   }
-  .home-page .section-heading h2 {
+  .home-page .section-heading :is(h1, h2) {
     max-width: 52%;
   }
   .home-page .section-heading > p {
@@ -860,7 +876,7 @@ body:has(.home-page) {
     gap: 16px;
     margin-bottom: 32px;
   }
-  .home-page .section-heading h2,
+  .home-page .section-heading :is(h1, h2),
   .home-page .section-heading > p {
     max-width: 100%;
     width: 100%;

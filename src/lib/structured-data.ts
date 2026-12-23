@@ -89,6 +89,19 @@ export function serviceJsonLd(service: SiteService, s: Settings) {
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
+/** FAQ block of a page whose other JSON-LD is typed in Admin › SEO. */
+export function faqJsonLd(faq: { question: string; answer: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((f) => ({
+      "@type": "Question",
+      name: f.question,
+      acceptedAnswer: { "@type": "Answer", text: f.answer },
+    })),
+  };
+}
+
 /** Accessory category page: the page, its breadcrumb, the listed products and the FAQ. */
 export function categoryJsonLd(
   page: SiteCategoryPage,

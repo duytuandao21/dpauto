@@ -43,7 +43,15 @@ async function siteData(): Promise<SiteData> {
     pages: Object.fromEntries(
       feed.items
         .filter((d) => d.kind === "PAGE")
-        .map((d) => [d.key, d.withdrawn ? null : d.payload]),
+        // The accessories article is rendered on the server only; keep it off every other page.
+        .map((d) => [
+          d.key,
+          d.withdrawn
+            ? null
+            : d.key === "phu-kien"
+              ? { ...d.payload, body: undefined }
+              : d.payload,
+        ]),
     ),
     services: siteServices(feed).map(
       ({ key, slug, title, description, image, price, icon, shortcutImage, upgrade }) => ({
