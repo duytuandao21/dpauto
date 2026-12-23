@@ -333,10 +333,21 @@ export const pageConfig: Record<PageKey, Config> = {
   services: {
     label: "Trang Dịch vụ",
     icon: "wrench",
-    hint: "Banner đầu trang.",
+    hint: "Banner đầu trang, bài viết và câu hỏi thường gặp.",
     preview: "/dich-vu",
-    fields: ["title", "image"],
-    labels: { title: "Tiêu đề banner", image: "Ảnh banner" },
+    fields: ["title", "image", "body", "items"],
+    labels: { title: "Tiêu đề banner", image: "Ảnh banner", body: "Bài viết" },
+    help: {
+      body: "Hiển thị dưới danh sách dịch vụ, trên mục Câu hỏi thường gặp. Để trống thì không hiện.",
+      items: "Hiển thị dưới bài viết. Chưa có câu hỏi thì mục này ẩn.",
+    },
+    items: {
+      label: "Câu hỏi thường gặp",
+      add: "Thêm câu hỏi",
+      fields: ["title", "text"],
+      labels: { title: "Câu hỏi", text: "Trả lời" },
+      title: (i) => i.title,
+    },
   },
   "our-work": {
     label: "Trang Thành quả",

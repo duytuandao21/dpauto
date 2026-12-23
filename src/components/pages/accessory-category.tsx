@@ -5,14 +5,10 @@ import { LocationSection } from "@/components/sections/location";
 import { WorkFinalCTA as FinalCTA } from "@/components/sections/our-work-motion";
 import { Photo } from "@/components/ui/photo";
 import { JsonLd } from "@/components/seo/json-ld";
-import { ReadMore } from "@/components/ui/read-more";
+import { PageArticle } from "@/components/sections/page-article";
 import { defaultSeoTitle, parseJsonLd } from "@/lib/service-seo";
 import { categoryJsonLd } from "@/lib/structured-data";
-import {
-  withImageWidths,
-  type SiteAccessory,
-  type SiteCategoryPage,
-} from "@/lib/site-content";
+import type { SiteAccessory, SiteCategoryPage } from "@/lib/site-content";
 
 export function categoryMetadata(page: SiteCategoryPage): Metadata {
   const title = page.seoTitle || defaultSeoTitle(page.name),
@@ -64,20 +60,7 @@ export function AccessoryCategory({
       )}
       {/* Keyed so moving between categories starts from fresh filters. */}
       <AccessoriesCatalog key={page.slug} accessories={cards} current={{ name: page.name, heading: page.heading, intro: page.intro }} />
-      {page.html && (
-        <section className="section category-article" id="gioi-thieu">
-          {/* As wide as the product list; long articles start collapsed like the product page. */}
-          <div className="container">
-            <div className="article-body">
-              <ReadMore
-                html={withImageWidths(page.html)}
-                className="rich-content"
-                anchorId="gioi-thieu"
-              />
-            </div>
-          </div>
-        </section>
-      )}
+      <PageArticle html={page.html} />
       {page.faq.length > 0 && <FAQ items={page.faq} description="" />}
       <LocationSection vietnamese />
       <FinalCTA vietnamese />

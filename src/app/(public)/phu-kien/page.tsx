@@ -10,10 +10,9 @@ import {
   richToHtml,
   section,
   siteAccessories,
-  withImageWidths,
 } from "@/lib/site-content";
 import { faqJsonLd } from "@/lib/structured-data";
-import { ReadMore } from "@/components/ui/read-more";
+import { PageArticle } from "@/components/sections/page-article";
 import { JsonLd } from "@/components/seo/json-ld";
 import { PageJsonLd } from "@/components/seo/page-json-ld";
 import { pageDefaultsFor } from "@/lib/page-seo";
@@ -34,20 +33,7 @@ export default async function AccessoriesPage() {
     <div className="home-page accessories-page category-page" lang="vi">
       <PageJsonLd path="/phu-kien" />
       <AccessoriesCatalog accessories={accessoryCards(siteAccessories(feed))} />
-      {html && (
-        // Same article block as the category pages.
-        <section className="section category-article" id="gioi-thieu">
-          <div className="container">
-            <div className="article-body">
-              <ReadMore
-                html={withImageWidths(html)}
-                className="rich-content"
-                anchorId="gioi-thieu"
-              />
-            </div>
-          </div>
-        </section>
-      )}
+      <PageArticle html={html} />
       {items.length > 0 && (
         <>
           <JsonLd data={faqJsonLd(items)} />
