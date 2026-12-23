@@ -1398,6 +1398,8 @@ body:has(.home-page) {
 }
 .home-page .home-shortcuts-panels {
   display: grid;
+  /* Not "auto": a scrolling row of tiles would widen the column past the card on phones. */
+  grid-template-columns: minmax(0, 1fr);
 }
 .home-page .home-shortcuts-panels > * {
   display: flex;
