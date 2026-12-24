@@ -51,7 +51,7 @@ export function seoChecks(input: {
   description: string;
   slug: string;
   body?: Node;
-  /** Left out for pages without these blocks (news articles). */
+  /** Left out for pages without these blocks. */
   faqCount?: number;
   hasBanner?: boolean;
 }): SeoCheck[] {

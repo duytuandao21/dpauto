@@ -87,6 +87,12 @@
   letter-spacing: -0.4px;
   color: white;
 }
+/* The FAQ under an article reads as one more section of it. */
+.article-detail-page .faq-compact h2 {
+  font-size: 32px;
+  line-height: 1.25;
+  letter-spacing: -0.4px;
+}
 :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h3 {
   margin-top: 32px;
   font-size: 22px;
@@ -459,7 +465,8 @@
   .article-detail-page .article-cover-image {
     height: 440px;
   }
-  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h2 {
+  :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h2,
+  .article-detail-page .faq-compact h2 {
     font-size: 30px;
   }
   .article-detail-page > .news-section {
@@ -589,6 +596,9 @@
   }
   :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h2 {
     margin-top: 40px;
+    font-size: 26px;
+  }
+  .article-detail-page .faq-compact h2 {
     font-size: 26px;
   }
   :is(.article-detail-page, .service-detail-page, .category-page) .article-body .rich-content h3 {

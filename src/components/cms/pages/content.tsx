@@ -608,6 +608,7 @@ export function NewsEditor({ slug }: { slug: string | null }) {
           ),
           slug: key,
           body: payload.body,
+          faqCount: (payload.faq || []).length,
         });
         return (
           <>
@@ -680,6 +681,20 @@ export function NewsEditor({ slug }: { slug: string | null }) {
                       onChange={(e) => set({ date: e.target.value })}
                     />
                   </Field>
+                  <Field
+                    label="Ngày cập nhật"
+                    help="Chỉ điền khi đã sửa nội dung bài; để trống nếu chưa sửa."
+                  >
+                    <Input
+                      type="date"
+                      min={payload.date || undefined}
+                      disabled={disabled}
+                      value={payload.updatedDate || ""}
+                      onChange={(e) =>
+                        set({ updatedDate: e.target.value || undefined })
+                      }
+                    />
+                  </Field>
                   <Field label="Hẹn giờ đăng" help="Để trống để đăng ngay khi lưu.">
                     <Input
                       type="datetime-local"
@@ -709,6 +724,36 @@ export function NewsEditor({ slug }: { slug: string | null }) {
                   disabled={disabled}
                   onChange={(body) => set({ body })}
                 />
+                </Card>
+                <Card title="Câu hỏi thường gặp">
+                  <Repeater
+                    label="Câu hỏi thường gặp"
+                    items={payload.faq}
+                    disabled={disabled}
+                    max={40}
+                    addLabel="Thêm câu hỏi"
+                    create={() => ({ question: "", answer: "" })}
+                    title={(s: { question: string; answer: string }) => s.question}
+                    onChange={(faq) => set({ faq })}
+                    render={(s: { question: string; answer: string }, up) => (
+                      <>
+                        <Field label="Câu hỏi" wide>
+                          <TextLine
+                            maxLength={300}
+                            value={s.question}
+                            onChange={(e) => up({ question: e.target.value })}
+                          />
+                        </Field>
+                        <Field label="Trả lời" wide>
+                          <Textarea
+                            maxLength={3000}
+                            value={s.answer}
+                            onChange={(e) => up({ answer: e.target.value })}
+                          />
+                        </Field>
+                      </>
+                    )}
+                  />
                 </Card>
               </>
             )}
@@ -747,7 +792,7 @@ export function NewsEditor({ slug }: { slug: string | null }) {
                     checks={checks}
                     keywordExample="kinh nghiệm bảo dưỡng ô tô"
                     imageHelp="Để trống sẽ dùng ảnh đại diện của bài. Hệ thống tự tạo bản 1200×630."
-                    autoSchema="cửa hàng, bài viết, ngày đăng, tác giả, đường dẫn trang"
+                    autoSchema="cửa hàng, bài viết, ngày đăng, ngày cập nhật, tác giả, câu hỏi thường gặp, đường dẫn trang"
                     checklistHelp={
                       payload.body
                         ? "Chỉ là gợi ý, không chặn việc lưu."

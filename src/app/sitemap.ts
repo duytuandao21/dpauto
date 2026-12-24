@@ -46,6 +46,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const d of content)
     if (d.kind === "PAGE" && d.withdrawn && !d.key.startsWith("home."))
       hidden.add(localPath("/" + d.key));
+  // Only articles carry a real "last changed" date.
+  const changed = new Map(
+    articles.map((a) => [
+      `/tin-tuc/${a.slug}`,
+      (a.updated || a.date).split("/").reverse().join("-"),
+    ]),
+  );
   return [
     "",
     "/dich-vu",
@@ -68,5 +75,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .map((p) => `/khuyen-mai/${p.slug}`),
   ]
     .filter((path) => !hidden.has(path || "/"))
-    .map((path) => ({ url: `${origin.replace(/\/$/, "")}${path}` }));
+    .map((path) => ({
+      url: `${origin.replace(/\/$/, "")}${path}`,
+      lastModified: changed.get(path) || undefined,
+    }));
 }

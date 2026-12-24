@@ -1398,6 +1398,8 @@ test("P5 CMS content kinds validate payloads, track nested images, revert, previ
         assetId: image.id,
       },
       publishAt: later,
+      updatedDate: day(clock),
+      faq: [{ question: "Bao lâu thay dầu?", answer: "Theo sổ bảo dưỡng." }],
     },
   });
   await success(manager, "POST", `admin/cms/documents/${news.id}/publish`, {

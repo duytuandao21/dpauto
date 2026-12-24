@@ -4,7 +4,13 @@ import { Button } from "@/components/ui/button";
 import { NewsButton, NewsCardFrame } from "./news-motion";
 import { FeaturedArticleFrame } from "./news-page-motion";
 
-export function ArticleMeta({ article }: { article: Article }) {
+export function ArticleMeta({
+  article,
+  showUpdated = false,
+}: {
+  article: Article;
+  showUpdated?: boolean;
+}) {
   return (
     <div className="article-meta">
       {article.category && (
@@ -14,6 +20,12 @@ export function ArticleMeta({ article }: { article: Article }) {
         </>
       )}
       <time>{article.date}</time>
+      {showUpdated && article.updated && (
+        <>
+          <span>/</span>
+          <time>Cập nhật {article.updated}</time>
+        </>
+      )}
     </div>
   );
 }

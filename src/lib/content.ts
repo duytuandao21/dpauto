@@ -13,6 +13,9 @@ export type Article = {
   description: string;
   image: SiteImage;
   content: ContentBlock[];
+  /** dd/mm/yyyy; only when later than the posting date. */
+  updated?: string;
+  faq?: { question: string; answer: string }[];
 };
 export const site = {
   name: "DPAuto",

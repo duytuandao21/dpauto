@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArticleMeta, NewsSection } from "@/components/sections/news";
 import { richHtml } from "@/components/sections/shared";
+import { FAQ } from "@/components/sections/faq";
 import { ArticleToc } from "@/components/pages/article-toc";
 import { withHeadingIds } from "@/lib/article-toc";
 import { WorkFinalCTA } from "@/components/sections/our-work-motion";
@@ -15,7 +16,7 @@ import {
 } from "@/lib/public-cms";
 import { image } from "@/lib/site-content";
 import { parseJsonLd } from "@/lib/service-seo";
-import { articleJsonLd } from "@/lib/structured-data";
+import { articleJsonLd, faqJsonLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/json-ld";
 
 /** Published payload of a CMS article (absent for built-in articles never edited). */
@@ -73,6 +74,7 @@ export default async function ArticlePage({
   const extra = parseJsonLd(p?.seoSchema || "").blocks || [];
   const { html, toc } = withHeadingIds(richHtml(article.content));
   const hasToc = toc.length > 0;
+  const faq = article.faq || [];
   return (
     <div className="detail-page article-detail-page">
       <JsonLd
@@ -83,6 +85,7 @@ export default async function ArticlePage({
           author: p?.author,
         })}
       />
+      {faq.length > 0 && <JsonLd data={faqJsonLd(faq)} />}
       {extra.map((block: Record<string, unknown>, i: number) => (
         <JsonLd key={i} data={block} />
       ))}
@@ -91,7 +94,7 @@ export default async function ArticlePage({
         <div className={hasToc ? "article-layout" : undefined}>
           <div className="article-main">
             <header className="article-heading">
-              <ArticleMeta article={article} />
+              <ArticleMeta article={article} showUpdated />
               <h1>{article.title}</h1>
               <p>{article.description}</p>
             </header>
@@ -110,6 +113,7 @@ export default async function ArticlePage({
                 className="rich-content"
                 dangerouslySetInnerHTML={{ __html: html }}
               />
+              {faq.length > 0 && <FAQ items={faq} compact />}
               <Link href="/tin-tuc" className="back-link">
                 &lt; Quay lại Tin tức &amp; Ưu đãi
               </Link>

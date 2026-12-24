@@ -53,6 +53,13 @@ export function mergePublishedArticles(
             text: b.text,
             html: escape(b.text),
           })),
+      ...(p.updatedDate && p.updatedDate > (p.date || "")
+        ? { updated: shown(p.updatedDate) }
+        : {}),
+      faq: (p.faq || []).filter(
+        (f: { question: string; answer: string }) =>
+          f.question?.trim() && f.answer?.trim(),
+      ),
     });
   }
   return published

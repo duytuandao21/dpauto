@@ -228,13 +228,19 @@ export function articleJsonLd(a: {
   /** Shown date "dd/mm/yyyy"; a scheduled post's publishAt (ISO) wins. */
   date: string;
   publishAt?: string;
+  /** Shown date of the last update; absent = never updated. */
+  updated?: string;
   image?: SiteImage;
   author?: string;
 }) {
   const path = "/tin-tuc/" + a.slug,
     url = origin() + path,
-    d = a.date.match(/^(\d{2})\/(\d{2})\/(\d{4})$/),
-    published = a.publishAt || (d ? `${d[3]}-${d[2]}-${d[1]}` : undefined);
+    iso = (s = "") => {
+      const d = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      return d ? `${d[3]}-${d[2]}-${d[1]}` : undefined;
+    },
+    published = a.publishAt || iso(a.date),
+    modified = iso(a.updated) || published;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -247,6 +253,7 @@ export function articleJsonLd(a: {
         mainEntityOfPage: url,
         ...(a.image ? { image: imageUrl(a.image) } : {}),
         ...(published ? { datePublished: published } : {}),
+        ...(modified ? { dateModified: modified } : {}),
         author: a.author
           ? { "@type": "Person", name: a.author }
           : { "@id": businessId() },

@@ -312,6 +312,9 @@ const news = z.strictObject({
   body: rich.optional(),
   author: opt(120),
   publishAt: instant.optional(),
+  /** Last real content update, shown next to the posting date and sent as dateModified. */
+  updatedDate: date.optional(),
+  faq: z.array(qa).max(40).optional(),
   /** Search/share overrides; empty = the title, the short description and the cover image. */
   ...seoFields,
 });
