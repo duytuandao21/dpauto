@@ -9,7 +9,7 @@ let checkedAt = 0;
 // backend was down) are also thrown away once the backend answers.
 let up: boolean | null = null;
 
-async function backendUp(request: NextRequest) {
+async function backendUp() {
   if (process.env.NEXT_PUBLIC_API_ENABLED !== "true") return false;
   // shortcut: per-process 5s cache of the health check, fine for one `next start` instance.
   if (up !== null && Date.now() - checkedAt < 5000) return up;
@@ -26,18 +26,24 @@ async function backendUp(request: NextRequest) {
   checkedAt = Date.now();
   // Backend just came back: expire every cached page first, so this request already renders
   // fresh content instead of the copy cached before (stale-while-revalidate would serve it once).
+  // Not request.url: behind Nginx it says https, but this port only speaks http.
   if (up && was !== true)
-    await fetch(new URL("/api/revalidate", request.url), {
-      method: "POST",
-      headers: { "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
-      signal: AbortSignal.timeout(2000),
-    }).catch(() => {});
+    try {
+      const r = await fetch(`http://127.0.0.1:${process.env.PORT || 4001}/api/revalidate`, {
+        method: "POST",
+        headers: { "x-revalidate-secret": process.env.REVALIDATE_SECRET || "" },
+        signal: AbortSignal.timeout(2000),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    } catch (e) {
+      console.warn("[proxy] Không xoá được trang đã lưu cũ:", (e as Error).message);
+    }
   return up;
 }
 
 export async function proxy(request: NextRequest) {
   const onPage = request.nextUrl.pathname === PAGE;
-  if (await backendUp(request))
+  if (await backendUp())
     return onPage
       ? NextResponse.redirect(new URL("/", request.url))
       : NextResponse.next();
