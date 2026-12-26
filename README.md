@@ -22,8 +22,6 @@ npm start
 
 Khi dev server đang chạy, kiểm tra các route bằng `npm run check:routes`.
 
-Kết quả kiểm tra và ảnh đối chiếu: [docs/qa/verification.md](docs/qa/verification.md).
-
 ## Khu vực nội bộ
 
 - `/co-van`: quản lý lịch hẹn dành cho cố vấn dịch vụ; có lịch hẹn, khách hàng, `/co-van/tai-khoan` và `/co-van/tuy-chon`.

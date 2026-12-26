@@ -5,3 +5,6 @@ out/
 .env*
 !.env.example
 next-dev.log
+# Original media kept only on this machine
+/pictures/
+/video/
