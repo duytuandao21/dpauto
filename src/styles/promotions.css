@@ -200,3 +200,70 @@
     font-size: 26px;
   }
 }
+
+/* Time left. On cards it is the white "Trước/Sau" pill, tucked into the image's top-left corner. */
+.promotion-time,
+.promotion-countdown-units strong {
+  font-variant-numeric: tabular-nums;
+}
+.promotion-card-time {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: #ffffffe6;
+  color: var(--background);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.28px;
+  pointer-events: none;
+}
+.promotion-card-time[data-soon] {
+  color: var(--brand-red);
+}
+/* Detail page clock, last 7 days. The long selectors outrank the article text rules. */
+.service-detail-page.promotion-detail-page .article-body .rich-content .promotion-countdown > p {
+  margin: 0 0 10px;
+  color: var(--muted-light);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.promotion-countdown-units {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 84px));
+  gap: 10px;
+}
+.promotion-countdown-units > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 4px;
+  border: 1px solid var(--border-dark);
+  border-radius: 12px;
+  background: var(--surface);
+}
+body.dpauto-theme .rich-content .promotion-countdown-units strong {
+  color: var(--brand-red);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.promotion-countdown-units span {
+  color: var(--muted-light);
+  font-size: 13px;
+  line-height: 1.4;
+}
+@media (max-width: 809.98px) {
+  .promotion-countdown-units {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  body.dpauto-theme .rich-content .promotion-countdown-units strong {
+    font-size: 26px;
+  }
+}

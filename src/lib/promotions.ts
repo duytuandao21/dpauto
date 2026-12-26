@@ -11,7 +11,8 @@ import { days, promotionStatus, vnToday } from "./promotion-dates";
 export * from "./promotion-dates";
 
 /** Published promotions with their status; sorted active (pinned, ending soonest) → upcoming → ended (newest). */
-export function sitePromotions(feed: Feed, today = vnToday()) {
+export function sitePromotions(feed: Feed, now = Date.now()) {
+  const today = vnToday(now);
   const list = mergeList(feed, "PROMOTION", []).map(({ key, payload: p }) => {
     const banner = image(p.banner, feed.assets),
       card = image(p.image, feed.assets);
@@ -38,6 +39,8 @@ export function sitePromotions(feed: Feed, today = vnToday()) {
       seoSchema: p.seoSchema as string | undefined,
       noindex: !!(p as Payload).noindex,
       status: promotionStatus(p, today),
+      /** Render time; the countdowns start from it so the cached HTML and the first client render match. */
+      now,
     };
   });
   const rank = { active: 0, upcoming: 1, ended: 2 } as const;

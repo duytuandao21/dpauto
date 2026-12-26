@@ -14,10 +14,13 @@ import type { SiteImage } from "@/lib/content";
 
 export function NewsCardFrame({
   image,
+  imageLabel,
   children,
   className = "",
 }: {
   image: SiteImage;
+  /** Sits over the image, outside its parallax. */
+  imageLabel?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -59,6 +62,7 @@ export function NewsCardFrame({
             sizes="(max-width: 809px) 100vw, (max-width: 1199px) 50vw, 33vw"
           />
         </motion.div>
+        {imageLabel}
       </div>
       {children}
     </motion.article>

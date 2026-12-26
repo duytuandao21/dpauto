@@ -12,6 +12,12 @@ import { Icon } from "@/components/ui/icon";
 import { Photo } from "@/components/ui/photo";
 import { ServiceHero } from "./service-detail-motion";
 import { PromotionBanner } from "./promotion-banner";
+import {
+  PromotionBooking,
+  PromotionCountdown,
+  PromotionSwitch,
+  PromotionTime,
+} from "./promotion-countdown";
 import type { SiteImage } from "@/lib/content";
 import { parseJsonLd } from "@/lib/service-seo";
 import { promotionJsonLd, promotionsJsonLd } from "@/lib/structured-data";
@@ -19,24 +25,19 @@ import { withImageWidths, type SiteService } from "@/lib/site-content";
 import {
   promotionIndexable,
   promotionPeriod,
-  promotionWhen,
   type SitePromotion,
 } from "@/lib/promotions";
 
-/** News-card layout; the offer label takes the category's place in the meta line. */
+const timed = ({ startDate, endDate, now }: SitePromotion) => ({ startDate, endDate, now });
+
+/** News-card layout; the offer label takes the category's place, the time left sits on the image. */
 function PromotionCard({ promo }: { promo: SitePromotion }) {
   const href = "/khuyen-mai/" + promo.slug;
   return (
-    <NewsCardFrame image={promo.image}>
+    <NewsCardFrame image={promo.image} imageLabel={<PromotionTime {...timed(promo)} onImage />}>
       <div className="news-card-copy">
         <div className="article-meta">
-          {promo.badge && (
-            <>
-              <span>{promo.badge}</span>
-              <span>/</span>
-            </>
-          )}
-          <span>{promotionWhen(promo)}</span>
+          <span>{promo.badge || "Ưu đãi"}</span>
         </div>
         <h3>
           <Link href={href}>{promo.title}</Link>
@@ -79,7 +80,7 @@ export function PromotionNotice({ promo }: { promo: SitePromotion }) {
         <span className="article-meta">
           <span>{promo.badge || "Ưu đãi"}</span>
           <span>/</span>
-          <span>{promotionWhen(promo)}</span>
+          <PromotionTime {...timed(promo)} />
         </span>
         <strong>{promo.title}</strong>
       </span>
@@ -194,31 +195,38 @@ export function PromotionDetail({
   services: SiteService[];
   others: SitePromotion[];
 }) {
-  const ended = promo.status.state === "ended",
-    extra = parseJsonLd(promo.seoSchema || "").blocks || [];
+  const extra = parseJsonLd(promo.seoSchema || "").blocks || [],
+    time = timed(promo);
   return (
     <div className="detail-page service-detail-page promotion-detail-page">
       <JsonLd data={promotionJsonLd(promo, services)} />
       {extra.map((block, i) => (
         <JsonLd key={i} data={block} />
       ))}
-      {!ended && (
-        <BookingPreset
-          serviceKeys={services.map((s) => s.key)}
-          note={`Khuyến mãi: ${promo.title}`}
-        />
-      )}
+      <PromotionSwitch
+        {...time}
+        running={
+          <BookingPreset
+            serviceKeys={services.map((s) => s.key)}
+            note={`Khuyến mãi: ${promo.title}`}
+          />
+        }
+      />
       <ServiceHero service={promo} />
       <div className="container service-body">
         <div className="service-main">
           <div className="article-body service-article">
             <div className="rich-content">
-              {ended && (
-                <p>
-                  Chương trình đã kết thúc. <Link href="/khuyen-mai">Xem các ưu đãi đang diễn ra</Link>.
-                </p>
-              )}
+              <PromotionSwitch
+                {...time}
+                ended={
+                  <p>
+                    Chương trình đã kết thúc. <Link href="/khuyen-mai">Xem các ưu đãi đang diễn ra</Link>.
+                  </p>
+                }
+              />
               <h2>{promo.title}</h2>
+              <PromotionCountdown {...time} />
               <p>
                 {promo.badge && (
                   <>
@@ -227,8 +235,6 @@ export function PromotionDetail({
                   </>
                 )}
                 <strong>Thời gian áp dụng:</strong> {promotionPeriod(promo)}
-                {promo.status.endsSoon &&
-                  ` · ${promo.status.daysLeft === 1 ? "Hôm nay là ngày cuối" : `Còn ${promo.status.daysLeft} ngày`}`}
               </p>
               {promo.description && <p>{promo.description}</p>}
               {promo.conditions.length > 0 && (
@@ -266,15 +272,25 @@ export function PromotionDetail({
         <aside className="service-sidebar">
           <div className="service-contact-card">
             <div className="service-contact-copy">
-              <h3>{ended ? "Chương trình đã kết thúc" : "Nhận ưu đãi này"}</h3>
+              <h3>
+                <PromotionSwitch
+                  {...time}
+                  running="Nhận ưu đãi này"
+                  ended="Chương trình đã kết thúc"
+                />
+              </h3>
               <p>
-                {ended
-                  ? "Liên hệ DPAuto để được tư vấn các ưu đãi đang áp dụng cho xe của bạn."
-                  : "Đặt lịch trước, cố vấn sẽ xác nhận và áp dụng ưu đãi khi bạn mang xe đến."}
+                <PromotionSwitch
+                  {...time}
+                  running="Đặt lịch trước, cố vấn sẽ xác nhận và áp dụng ưu đãi khi bạn mang xe đến."
+                  ended="Liên hệ DPAuto để được tư vấn các ưu đãi đang áp dụng cho xe của bạn."
+                />
               </p>
             </div>
             <div className="service-contact-actions">
-              {!ended && <BookingLauncher label="Đặt lịch nhận ưu đãi" />}
+              <PromotionBooking {...time}>
+                <BookingLauncher label="Đặt lịch nhận ưu đãi" />
+              </PromotionBooking>
               <CallButton />
             </div>
           </div>

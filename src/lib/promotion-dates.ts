@@ -33,6 +33,31 @@ export function promotionWhen(p: { startDate?: string; endDate?: string }, today
     ? `Còn ${s.daysLeft} ngày (đến ${vnDate(p.endDate)})`
     : `Đến ${vnDate(p.endDate)}`;
 }
+/** The website counts down during the last 7 days. */
+export const SOON_SECONDS = 7 * 86_400;
+/** Whole seconds until the end date is over in Vietnam: 0 once ended; null before the start or without an end date. */
+export function promotionSecondsLeft(p: { startDate?: string; endDate?: string }, now: number) {
+  if (!p.endDate) return null;
+  const end = Date.parse(p.endDate) + DAY - 7 * 3_600_000;
+  if (now >= end) return 0;
+  return p.startDate && vnToday(now) < p.startDate ? null : Math.ceil((end - now) / 1000);
+}
+/** [days, hours, minutes, seconds] */
+export const countdownParts = (s: number) => [
+  Math.floor(s / 86_400),
+  Math.floor(s / 3600) % 24,
+  Math.floor(s / 60) % 60,
+  s % 60,
+];
+/** Website cards: "Đến 31/12/2026", "Còn 2 ngày 14 giờ", "Còn 14:35:08", "Đã kết thúc". */
+export function promotionTime(p: { startDate?: string; endDate?: string }, now: number) {
+  const left = promotionSecondsLeft(p, now);
+  if (left === 0) return "Đã kết thúc";
+  if (left === null || left > SOON_SECONDS) return promotionWhen(p, vnToday(now));
+  const [d, ...clock] = countdownParts(left);
+  if (d) return `Còn ${d} ngày${clock[0] ? ` ${clock[0]} giờ` : ""}`;
+  return `Còn ${clock.map((n) => String(n).padStart(2, "0")).join(":")}`;
+}
 /** "01/12/2026 – 31/12/2026", open ends allowed. */
 export const promotionPeriod = (p: { startDate?: string; endDate?: string }) =>
   p.startDate && p.endDate
